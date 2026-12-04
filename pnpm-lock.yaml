@@ -10,11 +10,11 @@ catalogs:
       specifier: 2.3.13
       version: 2.3.13
     '@fastgpt-plugin/cli':
-      specifier: 0.2.2-alpha.6
-      version: 0.2.2-alpha.6
+      specifier: 0.2.2-beta.1
+      version: 0.2.2-beta.1
     '@fastgpt-plugin/sdk-factory':
-      specifier: 1.2.0-beta.1
-      version: 1.2.0-beta.1
+      specifier: 1.2.0-beta.4
+      version: 1.2.0-beta.4
     '@types/node':
       specifier: ^22
       version: 22.19.9
@@ -46,7 +46,7 @@ importers:
         version: 2.3.13
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.9
@@ -77,10 +77,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -95,10 +95,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -113,10 +113,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -131,10 +131,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.9
@@ -156,10 +156,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.9
@@ -177,10 +177,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -195,10 +195,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -213,10 +213,28 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 4.0.18(@types/node@22.19.9)(tsx@4.21.0)(yaml@2.8.3)
+      zod:
+        specifier: 'catalog:'
+        version: 4.3.6
+
+  packages/test/tools/modelInvokeTest:
+    devDependencies:
+      '@fastgpt-plugin/cli':
+        specifier: 'catalog:'
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+      '@fastgpt-plugin/sdk-factory':
+        specifier: 'catalog:'
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -231,10 +249,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -249,10 +267,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -267,10 +285,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -289,10 +307,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -307,10 +325,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -325,10 +343,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -343,10 +361,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -361,10 +379,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -386,10 +404,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/node-fetch':
         specifier: latest
         version: 2.6.13
@@ -410,10 +428,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -428,10 +446,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -446,10 +464,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -464,10 +482,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -482,10 +500,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -500,10 +518,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -528,10 +546,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/mssql':
         specifier: ^9.1.7
         version: 9.1.11(@azure/core-client@1.10.1)
@@ -571,10 +589,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/oracledb':
         specifier: ^6.9.1
         version: 6.10.3
@@ -592,10 +610,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -610,10 +628,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -635,10 +653,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -657,10 +675,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -679,10 +697,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.9
@@ -700,10 +718,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -722,10 +740,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/xml2js':
         specifier: latest
         version: 0.4.14
@@ -743,10 +761,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -768,10 +786,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -799,10 +817,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/turndown':
         specifier: ^5.0.5
         version: 5.0.6
@@ -824,10 +842,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -846,10 +864,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -861,10 +879,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -879,10 +897,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -897,10 +915,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -919,10 +937,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -937,10 +955,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -955,10 +973,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -977,10 +995,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -995,10 +1013,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1029,10 +1047,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/markdown-it':
         specifier: ^13.0.7
         version: 13.0.9
@@ -1057,10 +1075,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1075,10 +1093,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1097,10 +1115,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1115,10 +1133,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1133,10 +1151,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1158,10 +1176,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1180,10 +1198,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1198,10 +1216,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1223,10 +1241,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1241,10 +1259,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1263,10 +1281,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1288,10 +1306,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1306,10 +1324,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1328,10 +1346,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1346,10 +1364,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1364,10 +1382,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1382,10 +1400,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1400,10 +1418,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1418,10 +1436,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1436,10 +1454,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1458,10 +1476,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/nodemailer':
         specifier: ^6.4.17
         version: 6.4.23
@@ -1483,10 +1501,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1505,10 +1523,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       '@types/ssh2':
         specifier: ^1.15.5
         version: 1.15.5
@@ -1533,10 +1551,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1555,10 +1573,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1583,10 +1601,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1601,10 +1619,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1623,10 +1641,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1641,10 +1659,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1663,10 +1681,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -1685,10 +1703,10 @@ importers:
     devDependencies:
       '@fastgpt-plugin/cli':
         specifier: 'catalog:'
-        version: 0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
+        version: 0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)
       '@fastgpt-plugin/sdk-factory':
         specifier: 'catalog:'
-        version: 1.2.0-beta.1(zod@4.3.6)
+        version: 1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
@@ -2187,13 +2205,13 @@ packages:
   '@fast-csv/parse@4.3.6':
     resolution: {integrity: sha512-uRsLYksqpbDmWaSmzvJcuApSEe38+6NQZBUsuAyMZKqHxH0g1wcJgsKUvN3WC8tewaqFjBMMGrkHmC+T7k8LvA==}
 
-  '@fastgpt-plugin/cli@0.2.2-alpha.6':
-    resolution: {integrity: sha512-R6sMKwvguayX+tsNl0aJ/vJg8tH2oLyYUEtkNQT3s7yh/+LKkvS2y+8IKkGNhULAq7NYcqAt46La42nZE2GS9Q==}
+  '@fastgpt-plugin/cli@0.2.2-beta.1':
+    resolution: {integrity: sha512-TisMmOoGR8Y7uGM3Cj6dyWTBdm8cCJ0eeHBKi62Ub+wC9OJRVLi0RuVBgtPR4UBDr4YbeQXwMy/J8H9SBw7HOw==}
     engines: {node: '>=22.12.0'}
     hasBin: true
 
-  '@fastgpt-plugin/sdk-factory@1.2.0-beta.1':
-    resolution: {integrity: sha512-eyJAD/vLhB8dsSu7WP5Ppew2i8UfQU5flnkJ42WjC5xizc0YQzYXdIAoP6YDHuMh7aNy/gefATO2hX39KNp+7w==}
+  '@fastgpt-plugin/sdk-factory@1.2.0-beta.4':
+    resolution: {integrity: sha512-zuSU9rO/d7VzsZCY0mP/iEWNCruLIDR++PtLvZ1yhQ2yVvZiY+BNcj8zUh0YlV4/0NPC8Qt0LGWVzqp73hTYcQ==}
     peerDependencies:
       zod: ^4
 
@@ -4086,6 +4104,33 @@ packages:
     resolution: {integrity: sha512-YgBpdJHPyQ2UE5x+hlSXcnejzAvD0b22U2OuAP+8OnlJT+PjWPxtgmGqKKc+RgTM63U9gN0YzrYc71R2WT/hTA==}
     engines: {node: '>=18'}
 
+  openai@7.69.0:
+    resolution: {integrity: sha512-zFuA6A69+xt/V+y2GKjDjT8hIX4Rtlem+uWvVoQQnbaUwOpWqh8dVwzF+P15ca4uG7mo73jCiSMkWEx1c2lYsg==}
+    engines: {node: '>=22.0.0'}
+    peerDependencies:
+      '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
+      '@smithy/hash-node': '>=4.3.0 <5'
+      '@smithy/signature-v4': '>=5.4.0 <6'
+      google-auth-library: '>=9.15.1 <12'
+      undici: '>=5 <9'
+      ws: ^8.21.0
+      zod: ^3.25 || ^4.0
+    peerDependenciesMeta:
+      '@aws-sdk/credential-provider-node':
+        optional: true
+      '@smithy/hash-node':
+        optional: true
+      '@smithy/signature-v4':
+        optional: true
+      google-auth-library:
+        optional: true
+      undici:
+        optional: true
+      ws:
+        optional: true
+      zod:
+        optional: true
+
   oracledb@6.10.0:
     resolution: {integrity: sha512-kGUumXmrEWbSpBuKJyb9Ip3rXcNgKK6grunI3/cLPzrRvboZ6ZoLi9JQ+z6M/RIG924tY8BLflihL4CKKQAYMA==}
     engines: {node: '>=14.17'}
@@ -5547,7 +5592,7 @@ snapshots:
       lodash.isundefined: 3.0.1
       lodash.uniq: 4.5.0
 
-  '@fastgpt-plugin/cli@0.2.2-alpha.6(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)':
+  '@fastgpt-plugin/cli@0.2.2-beta.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)(@types/node@22.19.9)(typescript@5.9.3)':
     dependencies:
       '@inquirer/prompts': 8.4.2(@types/node@22.19.9)
       '@oxc-parser/binding-wasm32-wasi': 0.112.0(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)
@@ -5583,9 +5628,17 @@ snapshots:
       - utf-8-validate
       - vue-tsc
 
-  '@fastgpt-plugin/sdk-factory@1.2.0-beta.1(zod@4.3.6)':
+  '@fastgpt-plugin/sdk-factory@1.2.0-beta.4(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)':
     dependencies:
+      openai: 7.69.0(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6)
       zod: 4.3.6
+    transitivePeerDependencies:
+      - '@aws-sdk/credential-provider-node'
+      - '@smithy/hash-node'
+      - '@smithy/signature-v4'
+      - google-auth-library
+      - undici
+      - ws
 
   '@inquirer/ansi@2.0.5': {}
 
@@ -7292,6 +7345,14 @@ snapshots:
       define-lazy-prop: 3.0.0
       is-inside-container: 1.0.0
       wsl-utils: 0.1.0
+
+  openai@7.69.0(@aws-sdk/credential-provider-node@3.972.58)(@smithy/signature-v4@5.5.2)(undici@7.30.1)(ws@8.21.0)(zod@4.3.6):
+    optionalDependencies:
+      '@aws-sdk/credential-provider-node': 3.972.58
+      '@smithy/signature-v4': 5.5.2
+      undici: 7.30.1
+      ws: 8.21.0
+      zod: 4.3.6
 
   oracledb@6.10.0: {}
 
