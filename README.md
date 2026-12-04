@@ -140,10 +140,10 @@ pnpm biome-check
 
 The repository includes four publishing workflows:
 
-- `Extract Updated Tools`: extracts changed `packages/tools/<tool>` directories after `packages/**` changes land on `main`.
-- `Publish Tools to Marketplace`: builds, packs, and uploads selected tools after manual approval.
-- `Publish All Tools to Marketplace`: manually triggers full build, pack, and publishing.
-- `Build Full Plugin Package`: rebuilds the full zip (every `packages/tools/*` plugin) after `packages/tools/**` changes land on `main`, and publishes it as the rolling `pkg-latest` release asset.
+- `Extract Updated Tools`: extracts changed official plugin directories (`packages/tools/<name>` and `packages/moderations/<name>`) after `packages/**` changes land on `main`.
+- `Publish Tools to Marketplace`: builds, packs, and uploads selected official plugins after manual approval.
+- `Publish All Tools to Marketplace`: manually triggers full build, pack, and publishing for all official plugins.
+- `Build Full Plugin Package`: rebuilds the full zip (every `packages/tools/*` and `packages/moderations/*` plugin) after `packages/tools/**` or `packages/moderations/**` changes land on `main`, and publishes it as the rolling `pkg-latest` release asset.
 
 The full zip used for bulk reinstallation is downloadable without authentication:
 

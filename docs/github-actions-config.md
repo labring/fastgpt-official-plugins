@@ -4,10 +4,10 @@
 
 ## Workflow
 
-- `Extract Updated Tools`：`packages/**` 变化合入 `main` 后，提取发生变化的 `packages/tools/<tool>` 列表，并触发 marketplace 发布 workflow。
-- `Publish Tools to Marketplace`：接收工具列表，等待人工 approval，通过后 build、pack 并调用 `pnpm run upload packages/tools/<tool>` 发布到 marketplace。
-- `Publish All Tools to Marketplace`：手动触发，扫描 `packages/tools/*` 下所有插件，全部 build、pack，通过人工 approval 后上传到 marketplace。
-- `Build Full Plugin Package`：`packages/tools/**` 变化合入 `main` 后，重新打包全部 `packages/tools/*` 插件，生成固定名 `fastgpt-official-plugins.zip`（扁平 `.pkg` 结构，不含 `packages/test/tools/*`），并更新滚动 release `pkg-latest` 的资产。无需人工 approval。
+- `Extract Updated Tools`：`packages/**` 变化合入 `main` 后，提取发生变化的正式插件路径列表（`packages/tools/<name>` 与 `packages/moderations/<name>`），并触发 marketplace 发布 workflow。
+- `Publish Tools to Marketplace`：接收正式插件路径列表（向后兼容仅传 `packages/tools` 下的目录名），等待人工 approval，通过后 build、pack 并调用 `pnpm run upload <plugin-path>` 发布到 marketplace。
+- `Publish All Tools to Marketplace`：手动触发，扫描 `packages/tools/*` 与 `packages/moderations/*` 下所有正式插件，全部 build、pack，通过人工 approval 后上传到 marketplace。
+- `Build Full Plugin Package`：`packages/tools/**` 或 `packages/moderations/**` 变化合入 `main` 后，重新打包全部正式插件（`packages/tools/*` 与 `packages/moderations/*`，不含 `packages/test/**`），生成固定名 `fastgpt-official-plugins.zip`（扁平 `.pkg` 结构），并更新滚动 release `pkg-latest` 的资产。无需人工 approval。
 
 ## Environments
 
@@ -52,26 +52,26 @@
 2. `Extract Updated Tools` 自动运行，生成更新工具列表并触发 `Publish Tools to Marketplace`。
 3. `Publish Tools to Marketplace` 先运行 `Prepare Tool List`，在 run summary 中展示来源 commit、提取 workflow run 和待发布工具。
 4. `Build, Pack and Publish Tools` job 进入 `MarketplacePublish` environment 等待人工 approval。
-5. reviewer 确认后，workflow 会对每个工具执行：
-   - `pnpm --filter "./packages/tools/<tool>" run build`
-   - `pnpm --filter "./packages/tools/<tool>" run pack`
-   - `pnpm run upload "packages/tools/<tool>"`
+5. reviewer 确认后，workflow 会对每个插件（`<plugin-path>` 为 `packages/tools/<name>` 或 `packages/moderations/<name>`）执行：
+   - `pnpm --filter "./<plugin-path>" run build`
+   - `pnpm --filter "./<plugin-path>" run pack`
+   - `pnpm run upload "<plugin-path>"`
 
 ### 全量发布
 
 1. 手动运行 `Publish All Tools to Marketplace`，可选输入 `ref` 指定要发布的 branch、tag 或 commit。
-2. `Prepare All Tool List` 扫描 `packages/tools/*/package.json`，生成全量工具列表并展示在 run summary。
-3. `Build and Pack All Tools` 对每个工具执行：
-   - `pnpm --filter "./packages/tools/<tool>" run build`
-   - `pnpm --filter "./packages/tools/<tool>" run pack`
+2. `Prepare All Tool List` 扫描 `packages/tools/*/package.json` 与 `packages/moderations/*/package.json`，生成全量正式插件列表并展示在 run summary。
+3. `Build and Pack All Tools` 对每个插件执行：
+   - `pnpm --filter "./<plugin-path>" run build`
+   - `pnpm --filter "./<plugin-path>" run pack`
 4. build/pack 产物作为 artifact 保存。
 5. `Publish All Tools` job 进入 `MarketplacePublish` environment 等待人工 approval。
 6. reviewer 确认后，workflow 下载 `.pkg` artifact，并对每个 `.pkg` 文件执行 `pnpm run upload "<pkg-file>"`。
 
 ### 全量包发布（批量重装用 zip）
 
-1. 合并包含 `packages/tools/**`、`scripts/build-full-package.ts`、`package.json` 或 workflow 自身变化的 PR 到 `main`，`Build Full Plugin Package` 自动运行；也可手动 `workflow_dispatch` 并指定 `ref`（非 `main` 只产出 artifact，不更新 release）。
-2. workflow 执行 `pnpm run pack:tools` 打包全部 `packages/tools/*`，再执行 `pnpm exec tsx scripts/build-full-package.ts --out dist/fastgpt-official-plugins.zip` 生成扁平 zip。
+1. 合并包含 `packages/tools/**`、`packages/moderations/**`、`scripts/build-full-package.ts`、`package.json` 或 workflow 自身变化的 PR 到 `main`，`Build Full Plugin Package` 自动运行；也可手动 `workflow_dispatch` 并指定 `ref`（非 `main` 只产出 artifact，不更新 release）。
+2. workflow 执行 `pnpm run pack:official` 打包全部 `packages/tools/*` 与 `packages/moderations/*`，再执行 `pnpm exec tsx scripts/build-full-package.ts --out dist/fastgpt-official-plugins.zip` 生成扁平 zip。
 3. zip 作为 `fastgpt-official-plugins` artifact 保存，同时用 `gh release` 上传到滚动 release `pkg-latest`（`--clobber` 覆盖同名资产，notes 记录本次 source commit）。
 4. 用户下载地址固定为 `https://github.com/labring/fastgpt-official-plugins/releases/download/pkg-latest/fastgpt-official-plugins.zip`，在 FastGPT 后台 `添加插件` -> `导入/更新插件` 上传即可批量重装。
 

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const toolsRootParts = ["packages", "tools"];
+const officialPluginCategories = new Set(["tools", "moderations"]);
 
 function runGit(args) {
   return execFileSync("git", args, {
@@ -34,24 +34,20 @@ function collectUpdatedTools(changedFiles) {
 
   for (const filePath of changedFiles) {
     const parts = filePath.split("/");
-    const isToolPath =
-      parts[0] === toolsRootParts[0] &&
-      parts[1] === toolsRootParts[1] &&
-      Boolean(parts[2]);
+    const category = parts[1];
+    const pluginName = parts[2];
+    const isOfficialPluginPath =
+      parts[0] === "packages" &&
+      officialPluginCategories.has(category) &&
+      Boolean(pluginName);
 
-    if (!isToolPath) continue;
+    if (!isOfficialPluginPath) continue;
 
-    const toolName = parts[2];
-    const packageJsonPath = path.join(
-      root,
-      toolsRootParts[0],
-      toolsRootParts[1],
-      toolName,
-      "package.json",
-    );
+    const pluginPath = `packages/${category}/${pluginName}`;
+    const packageJsonPath = path.join(root, pluginPath, "package.json");
 
     if (fs.existsSync(packageJsonPath)) {
-      updatedTools.add(toolName);
+      updatedTools.add(pluginPath);
     }
   }
 
@@ -70,12 +66,12 @@ function appendSummary(tools, baseSha, headSha) {
   if (!summaryPath) return;
 
   const lines = [
-    "## Updated tools",
+    "## Updated plugins",
     "",
     `Diff range: \`${baseSha}..${headSha}\``,
     "",
     tools.length === 0
-      ? "No updated tools were detected under `packages/tools`."
+      ? "No updated plugins were detected under `packages/tools` or `packages/moderations`."
       : tools.map((tool) => `- ${tool}`).join("\n"),
     "",
   ];
