@@ -44,7 +44,7 @@ pnpm --filter "./packages/test/moderations/moderationTest" run pack:moderation
 
 ## 测试产物与发布边界
 
-打包后在此目录生成 `moderationTest.pkg`。该产物仅用于本地验证，不会自动提交、上传或发布。正式 Marketplace 发布 workflow 只扫描 `packages/tools`；`packages/test/moderations` 是 workspace 中的测试类别，不是正式发布目录。
+打包后在此目录生成 `moderationTest.pkg`。该产物仅用于本地验证，不会自动提交、上传或发布。正式 Marketplace 发布 workflow 只扫描 `packages/tools` 与 `packages/moderations`；`packages/test/moderations` 是 workspace 中的测试类别，不是正式发布目录。
 
 ## SDK / runtime 依赖
 

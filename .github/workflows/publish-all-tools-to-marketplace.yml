@@ -42,23 +42,29 @@ jobs:
           import path from "node:path";
 
           const root = process.cwd();
-          const toolsRoot = path.join(root, "packages", "tools");
+          const categories = ["tools", "moderations"];
           const publishRef = process.env.PUBLISH_REF || "";
           const repoUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`;
+          const tools = [];
 
-          if (!fs.existsSync(toolsRoot)) {
-            throw new Error("packages/tools does not exist.");
+          for (const category of categories) {
+            const categoryRoot = path.join(root, "packages", category);
+            if (!fs.existsSync(categoryRoot)) continue;
+
+            for (const entry of fs.readdirSync(categoryRoot, { withFileTypes: true })) {
+              if (!entry.isDirectory()) continue;
+
+              const pluginPath = `packages/${category}/${entry.name}`;
+              if (fs.existsSync(path.join(root, pluginPath, "package.json"))) {
+                tools.push(pluginPath);
+              }
+            }
           }
 
-          const tools = fs
-            .readdirSync(toolsRoot, { withFileTypes: true })
-            .filter((entry) => entry.isDirectory())
-            .map((entry) => entry.name)
-            .filter((tool) => fs.existsSync(path.join(toolsRoot, tool, "package.json")))
-            .sort((a, b) => a.localeCompare(b));
+          tools.sort((a, b) => a.localeCompare(b));
 
           if (tools.length === 0) {
-            throw new Error("No tools found under packages/tools.");
+            throw new Error("No official plugins found under packages/tools or packages/moderations.");
           }
 
           fs.writeFileSync("all-tools.txt", `${tools.join("\n")}\n`);
@@ -137,15 +143,17 @@ jobs:
           while IFS= read -r tool; do
             [ -n "$tool" ] || continue
 
-            pnpm --filter "./packages/tools/${tool}" run build
-            pnpm --filter "./packages/tools/${tool}" run pack
+            pnpm --filter "./${tool}" run build
+            pnpm --filter "./${tool}" run pack
           done < all-tools.txt
 
       - name: Upload packed tool artifacts
         uses: actions/upload-artifact@v4
         with:
           name: all-tool-packages
-          path: packages/tools/**/*.pkg
+          path: |
+            packages/tools/**/*.pkg
+            packages/moderations/**/*.pkg
           if-no-files-found: error
 
   publish-all-tools-to-marketplace:

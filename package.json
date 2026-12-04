@@ -5,8 +5,9 @@
   "scripts": {
     "build": "turbo run build --continue=always --force --summarize",
     "build:cached": "turbo run build",
-    "build:full-package": "pnpm run pack:tools && tsx scripts/build-full-package.ts",
+    "build:full-package": "pnpm run pack:official && tsx scripts/build-full-package.ts",
     "pack": "turbo run pack --continue=always --summarize",
+    "pack:official": "turbo run pack --filter=\"./packages/tools/*\" --filter=\"./packages/moderations/*\"",
     "pack:tools": "turbo run pack --filter=\"./packages/tools/*\"",
     "pack:moderations": "turbo run pack --filter=\"./packages/moderations/*\"",
     "type-check": "turbo run type-check --parallel",

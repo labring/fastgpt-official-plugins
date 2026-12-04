@@ -140,10 +140,10 @@ pnpm biome-check
 
 仓库包含四类发布相关 workflow：
 
-- `Extract Updated Tools`：`main` 分支合入 `packages/**` 变更后，提取变化的 `packages/tools/<tool>` 列表。
-- `Publish Tools to Marketplace`：对指定工具 build、pack，并在人工审批后上传。
-- `Publish All Tools to Marketplace`：手动触发全量 build、pack 和发布。
-- `Build Full Plugin Package`：`main` 分支合入 `packages/tools/**` 变更后，重新打包全部 `packages/tools/*` 插件，并作为滚动 `pkg-latest` release 资产发布。
+- `Extract Updated Tools`：`main` 分支合入 `packages/**` 变更后，提取变化的正式插件路径（`packages/tools/<name>` 与 `packages/moderations/<name>`）。
+- `Publish Tools to Marketplace`：对指定正式插件 build、pack，并在人工审批后上传。
+- `Publish All Tools to Marketplace`：手动触发全部正式插件的 build、pack 和发布。
+- `Build Full Plugin Package`：`main` 分支合入 `packages/tools/**` 或 `packages/moderations/**` 变更后，重新打包全部正式插件（`packages/tools/*` 与 `packages/moderations/*`），并作为滚动 `pkg-latest` release 资产发布。
 
 用于批量重装的全量 zip 可直接免鉴权下载：
 

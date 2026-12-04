@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tools:
-        description: "JSON array of tool directory names under packages/tools."
+        description: "JSON array of official plugin paths (packages/tools/<name> or packages/moderations/<name>; bare names default to packages/tools/<name>)."
         required: true
       source_sha:
         description: "Source commit SHA that produced the tool list."
@@ -60,17 +60,33 @@ jobs:
           }
 
           const normalized = [];
-          for (const tool of tools) {
-            if (typeof tool !== "string" || !/^[A-Za-z0-9._-]+$/.test(tool)) {
-              throw new Error(`Invalid tool name: ${String(tool)}`);
+          for (const rawTool of tools) {
+            if (typeof rawTool !== "string") {
+              throw new Error(`Invalid plugin entry: ${String(rawTool)}`);
             }
 
-            const packageJsonPath = path.join(root, "packages", "tools", tool, "package.json");
+            const trimmed = rawTool
+              .trim()
+              .replace(/^\.\//, "")
+              .replace(/\/+$/, "");
+            const pluginPath = trimmed.includes("/")
+              ? trimmed
+              : `packages/tools/${trimmed}`;
+
+            const match =
+              /^packages\/(tools|moderations)\/([A-Za-z0-9._-]+)$/.exec(
+                pluginPath,
+              );
+            if (!match || match[2] === "." || match[2] === "..") {
+              throw new Error(`Invalid plugin path: ${rawTool}`);
+            }
+
+            const packageJsonPath = path.join(root, pluginPath, "package.json");
             if (!fs.existsSync(packageJsonPath)) {
-              throw new Error(`Tool package does not exist: packages/tools/${tool}`);
+              throw new Error(`Plugin package does not exist: ${pluginPath}`);
             }
 
-            normalized.push(tool);
+            normalized.push(pluginPath);
           }
 
           const uniqueTools = [...new Set(normalized)].sort((a, b) => a.localeCompare(b));
@@ -162,8 +178,8 @@ jobs:
           while IFS= read -r tool; do
             [ -n "$tool" ] || continue
 
-            pnpm --filter "./packages/tools/${tool}" run build
-            pnpm --filter "./packages/tools/${tool}" run pack
+            pnpm --filter "./${tool}" run build
+            pnpm --filter "./${tool}" run pack
           done < updated-tools.txt
 
       - name: Publish selected tools to marketplace
@@ -177,5 +193,5 @@ jobs:
           while IFS= read -r tool; do
             [ -n "$tool" ] || continue
 
-            pnpm run upload "packages/tools/${tool}"
+            pnpm run upload "${tool}"
           done < updated-tools.txt

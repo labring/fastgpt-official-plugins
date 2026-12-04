@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "packages/tools/**"
+      - "packages/moderations/**"
       - "scripts/build-full-package.ts"
       - "package.json"
       - ".github/workflows/build-full-package.yml"
@@ -56,8 +57,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --no-frozen-lockfile --ignore-scripts
 
-      - name: Pack official tools
-        run: pnpm run pack:tools
+      - name: Pack official plugins
+        run: pnpm run pack:official
 
       - name: Build full plugin package
         id: package
@@ -107,7 +108,7 @@ jobs:
           - Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/pkg-latest/fastgpt-official-plugins.zip
           - Source commit: https://github.com/${GITHUB_REPOSITORY}/commit/${SOURCE_SHA}
           - Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
-          - Tools packed: ${PACKAGE_TOOLS} (all of packages/tools/*)
+          - Plugins packed: ${PACKAGE_TOOLS} (all of packages/tools/* and packages/moderations/*)
           - .pkg files: ${PACKAGE_PKGS}
           - Size: ${PACKAGE_BYTES} bytes
           - sha256: ${PACKAGE_SHA256}

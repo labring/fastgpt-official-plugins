@@ -6,6 +6,7 @@
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
+    "build": "npx @fastgpt-plugin/cli build --minify",
     "build:moderation": "npx @fastgpt-plugin/cli build --minify",
     "build:dev": "npx @fastgpt-plugin/cli build",
     "check": "npx @fastgpt-plugin/cli check --entry . --output ./dist",
