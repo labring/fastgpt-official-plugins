@@ -136,6 +136,13 @@ pnpm type-check
 pnpm biome-check
 ```
 
+## Versioning Policy
+
+FastGPT Marketplace supports overwriting an existing `pluginId + version` in place (replacing assets and invalidating cache automatically). To avoid accumulating unnecessary patch versions:
+
+- **Maintenance / fix-only updates** (bug fixes, icon/logo replacements, documentation updates, dependency bumps) that introduce **no new user-facing features** and where the previous version does not need to be retained: **do not bump `version`**. Keep the existing `version` and republish to overwrite the same version in place.
+- **Feature or breaking updates** (new models, new tools/actions, new capabilities, or breaking changes where users may still need the older version): bump `version` normally following SemVer.
+
 ## Marketplace Publishing
 
 The repository includes four publishing workflows:

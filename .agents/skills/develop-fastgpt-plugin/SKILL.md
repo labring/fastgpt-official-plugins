@@ -223,5 +223,6 @@ Start here whenever the current machine may not already have this repo ready.
 - Treat `@fastgpt-plugin/sdk-factory` package skills as the implementation standard. This repository skill should not duplicate detailed SDK/plugin rules.
 - Reuse utilities already present in nearby plugins before adding dependencies.
 - Keep generated `dist/` and `.pkg` behavior consistent with existing plugins.
+- **Versioning policy**: FastGPT Marketplace supports overwriting the same `pluginId + version` in place. For fix/maintenance-only updates (bug fixes, icon/logo swaps, docs updates, dependency bumps) with no new features and no need to retain the previous version, keep the existing `version` instead of bumping it; only bump `version` when adding new features or when the old version should remain available.
 - If CLI creation fails because dependencies are missing or network access is needed, request approval for the install/fetch step and keep the partially generated files intact for diagnosis.
 - Before final delivery, report changed files, validation commands, remaining assumptions, and any unverified external API behavior.
