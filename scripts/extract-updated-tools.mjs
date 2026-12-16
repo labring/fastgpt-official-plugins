@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const officialPluginCategories = new Set(["tools", "moderations"]);
+const officialPluginCategories = new Set([
+  "tools",
+  "moderations",
+  "external-datasets",
+]);
 
 function runGit(args) {
   return execFileSync("git", args, {
@@ -71,7 +75,7 @@ function appendSummary(tools, baseSha, headSha) {
     `Diff range: \`${baseSha}..${headSha}\``,
     "",
     tools.length === 0
-      ? "No updated plugins were detected under `packages/tools` or `packages/moderations`."
+      ? "No updated plugins were detected under `packages/tools`, `packages/moderations`, or `packages/external-datasets`."
       : tools.map((tool) => `- ${tool}`).join("\n"),
     "",
   ];

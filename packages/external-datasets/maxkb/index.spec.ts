@@ -1,0 +1,184 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  listMaxKBDatasets,
+  searchMaxKBDataset,
+  secretSchema,
+  validateMaxKB,
+} from "./src/client";
+
+describe("maxkb external dataset plugin", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const secrets = secretSchema.parse({
+    baseUrl: "http://maxkb.local:8080",
+    apiKey: "maxkb-token",
+    apiVersion: "v2",
+    workspaceId: "default",
+  });
+
+  it("validates and lists MaxKB v2 datasets", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: 200,
+              data: {
+                records: [{ id: "mk-1", name: "FAQ", desc: "Support FAQ" }],
+              },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    expect((await validateMaxKB(secrets)).ok).toBe(true);
+    const list = await listMaxKBDatasets({ page: 1, pageSize: 20 }, secrets);
+    expect(list.datasets).toEqual([
+      { id: "mk-1", name: "FAQ", description: "Support FAQ" },
+    ]);
+  });
+
+  it("executes hit_test and normalizes paragraph chunks", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: 200,
+              data: [
+                {
+                  id: "p-1",
+                  title: "Install",
+                  paragraph: "Deploy MaxKB with Docker.",
+                  similarity: 0.85,
+                  document_name: "install.pdf",
+                  document_id: "doc-1",
+                },
+              ],
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    const res = await searchMaxKBDataset({ query: "deploy" }, secrets, "mk-1");
+    expect(res.chunks).toEqual([
+      {
+        id: "p-1",
+        title: "Install",
+        content: "Deploy MaxKB with Docker.",
+        sourceName: "install.pdf",
+        score: 0.85,
+        metadata: { documentId: "doc-1" },
+      },
+    ]);
+  });
+
+  it("supports MaxKB v3 chat- user API key via knowledge_mcp and /chat/api/v3/knowledge/{id}/retrieve", async () => {
+    const chatSecrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "chat-test-key",
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(async (url: string) => {
+        if (url.endsWith("/chat/api/v3/knowledge_mcp")) {
+          return new Response(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              result: {
+                structuredContent: {
+                  knowledge: [
+                    {
+                      knowledge_id: "kb-v3",
+                      name: "V3 Docs",
+                      desc: "Public KB",
+                    },
+                  ],
+                },
+              },
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            knowledge_id: "kb-v3",
+            hits: [
+              {
+                paragraph_id: "para-1",
+                document_id: "doc-v3",
+                title: "Auth",
+                content: "Use chat- API key.",
+                similarity: 0.91,
+                citation: { knowledge_id: "kb-v3", document_name: "auth.md" },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    expect((await validateMaxKB(chatSecrets)).ok).toBe(true);
+    const listed = await listMaxKBDatasets({}, chatSecrets);
+    expect(listed.datasets).toEqual([
+      { id: "kb-v3", name: "V3 Docs", description: "Public KB" },
+    ]);
+
+    const search = await searchMaxKBDataset(
+      { query: "auth" },
+      chatSecrets,
+      "kb-v3",
+    );
+    expect(search.chunks).toEqual([
+      {
+        id: "para-1",
+        title: "Auth",
+        content: "Use chat- API key.",
+        sourceName: "auth.md",
+        score: 0.91,
+        metadata: { documentId: "doc-v3", datasetId: "kb-v3" },
+      },
+    ]);
+  });
+
+  it("throws when MaxKB v3 MCP returns isError=true", async () => {
+    const chatSecrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "chat-bad-key",
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              result: {
+                isError: true,
+                content: [{ type: "text", text: "Invalid chat API key" }],
+              },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    const validated = await validateMaxKB(chatSecrets);
+    expect(validated.ok).toBe(false);
+    expect(validated.message).toContain("Invalid chat API key");
+    await expect(listMaxKBDatasets({}, chatSecrets)).rejects.toThrow(
+      "Invalid chat API key",
+    );
+  });
+});

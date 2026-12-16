@@ -1,6 +1,7 @@
 packages:
   - packages/tools/*
   - packages/moderations/*
+  - packages/external-datasets/*
   - packages/test/tools/*
   - packages/test/moderations/*
 
@@ -14,7 +15,7 @@ catalog:
   turbo: 2.8.3
   typescript: ^5.9.3
   vitest: ^4.0.18
-  zod: ^4.3.6
+  zod: ^4.6.7
 
 onlyBuiltDependencies:
   - esbuild
