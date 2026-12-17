@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@fastgpt-plugin/cli": "file:../../../../fastgpt-plugin/.local-packs/fastgpt-plugin-cli-0.2.2-beta.1.tgz",
-    "@fastgpt-plugin/sdk-factory": "file:../../../../fastgpt-plugin/.local-packs/fastgpt-plugin-sdk-factory-1.2.0-beta.4.tgz",
+    "@fastgpt-plugin/sdk-factory": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"
