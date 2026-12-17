@@ -4,7 +4,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const officialPluginCategories = ["tools", "moderations"] as const;
+const officialPluginCategories = [
+  "tools",
+  "moderations",
+  "external-datasets",
+] as const;
 const defaultOutput = path.join("dist", "fastgpt-official-plugins.zip");
 
 function resolveOutputPath(): string {
@@ -60,7 +64,7 @@ function main(): void {
 
   if (plugins.length === 0) {
     throw new Error(
-      "No official plugins found under packages/tools or packages/moderations.",
+      "No official plugins found under packages/tools, packages/moderations, or packages/external-datasets.",
     );
   }
 
