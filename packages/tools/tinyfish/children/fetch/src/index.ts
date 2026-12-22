@@ -2,8 +2,9 @@ import { z } from "zod";
 import { TINYFISH_FETCH_URL, tinyfishRequest } from "../../../client";
 
 const MAX_URLS = 10;
-// TinyFish docs advise a client timeout of at least 150 seconds.
-const REQUEST_TIMEOUT_MS = 150_000;
+// FastGPT stops a plugin call after 120 seconds by default, so finish before that.
+const PER_URL_TIMEOUT_MS = 90_000;
+const REQUEST_TIMEOUT_MS = 110_000;
 
 function isHttpUrl(value: string): boolean {
   try {
@@ -14,14 +15,14 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-// Commas can appear inside a URL, so split on them only when every piece is a URL.
+// Separators can appear inside a URL, so split on them only when every piece is a URL.
 function splitUrls(value: unknown): unknown {
   if (typeof value !== "string") return value;
   return value
     .split(/\s+/)
     .filter(Boolean)
     .flatMap((part) => {
-      const pieces = part.split(",").filter(Boolean);
+      const pieces = part.split(/[,，、;；]/).filter(Boolean);
       return pieces.length > 0 && pieces.every(isHttpUrl) ? pieces : [part];
     });
 }
@@ -107,7 +108,7 @@ export async function tool({
     apiKey,
     method: "POST",
     url: TINYFISH_FETCH_URL,
-    body: { urls, format },
+    body: { urls, format, per_url_timeout_ms: PER_URL_TIMEOUT_MS },
     timeoutMs: REQUEST_TIMEOUT_MS,
   });
   const results = Array.isArray(data.results) ? data.results : [];

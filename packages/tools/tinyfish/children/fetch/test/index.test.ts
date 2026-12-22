@@ -73,6 +73,7 @@ describe("TinyFish Fetch Tool", () => {
         "https://example.com/c",
       ],
       format: "markdown",
+      per_url_timeout_ms: 90_000,
     });
     expect(result).toEqual({
       results: [
@@ -107,6 +108,36 @@ describe("TinyFish Fetch Tool", () => {
       "https://c.example",
     ]);
     expect(parsed.format).toBe("markdown");
+  });
+
+  it("accepts full-width separators and semicolons", () => {
+    const parsed = InputType.parse({
+      apiKey: "k",
+      urls: "https://a.example，https://b.example、https://c.example;https://d.example",
+    });
+    expect(parsed.urls).toEqual([
+      "https://a.example",
+      "https://b.example",
+      "https://c.example",
+      "https://d.example",
+    ]);
+  });
+
+  it("gives up before the 120 second FastGPT call limit", async () => {
+    const timeout = vi.spyOn(AbortSignal, "timeout");
+    fetchMock.mockResolvedValue(jsonResponse(200, {}));
+
+    await tool({
+      apiKey: "k",
+      urls: ["https://example.com"],
+      format: "markdown",
+    });
+
+    const { body } = sentRequest();
+    const clientTimeout = timeout.mock.calls[0][0];
+    timeout.mockRestore();
+    expect(body.per_url_timeout_ms).toBeLessThan(clientTimeout);
+    expect(clientTimeout).toBeLessThan(120_000);
   });
 
   it("keeps commas that belong to a single url", () => {
