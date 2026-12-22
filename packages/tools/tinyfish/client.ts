@@ -31,18 +31,27 @@ export async function tinyfishRequest<T>({
   body,
   timeoutMs,
 }: RequestOptions): Promise<T> {
-  const response = await fetch(url, {
-    method,
-    headers: {
-      "X-API-Key": apiKey,
-      "X-TF-Client-Name": CLIENT_NAME,
-      Accept: "application/json",
-      ...(body ? { "Content-Type": "application/json" } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-    redirect: "error",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers: {
+        "X-API-Key": apiKey,
+        "X-TF-Client-Name": CLIENT_NAME,
+        Accept: "application/json",
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      // A redirect would forward X-API-Key to another origin.
+      redirect: "error",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    const cause = (error as { cause?: { message?: unknown } }).cause?.message;
+    const message =
+      typeof cause === "string" ? cause : (error as Error).message;
+    throw new Error(`TinyFish request failed: ${message}`);
+  }
   const data = (await response.json().catch(() => null)) as unknown;
 
   if (!response.ok) {

@@ -113,15 +113,15 @@ const fetchOutputSchema = defineOutputSchema({
     title: { en: "Pages", "zh-CN": "页面" },
     description: {
       en: "Fetched pages with URL, final URL, title and clean content.",
-      "zh-CN": "抓取到的页面，包含链接、最终链接、标题和干净的正文。",
+      "zh-CN": "抓取到的页面，包含链接、最终链接、标题和正文内容。",
     },
   },
   errors: {
     type: z.array(FetchErrorType),
     title: { en: "Errors", "zh-CN": "错误" },
     description: {
-      en: "URLs that could not be fetched, with the reason.",
-      "zh-CN": "未能抓取的链接及原因。",
+      en: "URLs that could not be fetched, with the reason and HTTP status when known.",
+      "zh-CN": "未能抓取的链接及原因，已知时附 HTTP 状态码。",
     },
   },
 });
@@ -147,9 +147,9 @@ const toolSet = defineToolSet({
       "zh-CN": "TinyFish",
     },
     description: {
-      en: "Web search and page fetch for AI agents: ranked search results, and clean text from any URL.",
+      en: "Web search and page fetch for AI agents: ranked search results, and clean Markdown or HTML from web pages.",
       "zh-CN":
-        "面向 AI 智能体的网页搜索与页面抓取：返回排序后的搜索结果，并从任意链接提取干净正文。",
+        "面向 AI 智能体的网页搜索与页面抓取：返回排序后的搜索结果，并将网页转换为干净的 Markdown 或 HTML。",
     },
     version: "0.0.1",
     versionDescription: {

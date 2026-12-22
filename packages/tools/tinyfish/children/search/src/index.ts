@@ -65,7 +65,12 @@ export async function tool({
 }: z.infer<typeof InputType>): Promise<z.infer<typeof OutputType>> {
   const url = new URL(TINYFISH_SEARCH_URL);
   url.searchParams.set("query", query);
-  if (location) url.searchParams.set("location", location.toUpperCase());
+  if (location) {
+    const code = /^[a-z]{2}$/i.test(location)
+      ? location.toUpperCase()
+      : location;
+    url.searchParams.set("location", code);
+  }
   if (language) url.searchParams.set("language", language.toLowerCase());
 
   const data = await tinyfishRequest<{ results?: unknown }>({

@@ -5,25 +5,31 @@ const MAX_URLS = 10;
 // TinyFish docs advise a client timeout of at least 150 seconds.
 const REQUEST_TIMEOUT_MS = 150_000;
 
+function isHttpUrl(value: string): boolean {
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+// Commas can appear inside a URL, so split on them only when every piece is a URL.
 function splitUrls(value: unknown): unknown {
   if (typeof value !== "string") return value;
   return value
-    .split(/[\s,]+/)
-    .map((url) => url.trim())
-    .filter(Boolean);
+    .split(/\s+/)
+    .filter(Boolean)
+    .flatMap((part) => {
+      const pieces = part.split(",").filter(Boolean);
+      return pieces.length > 0 && pieces.every(isHttpUrl) ? pieces : [part];
+    });
 }
 
 const httpUrl = z
   .string()
   .trim()
-  .refine((value) => {
-    try {
-      const { protocol } = new URL(value);
-      return protocol === "http:" || protocol === "https:";
-    } catch {
-      return false;
-    }
-  }, "Each URL must be an http or https URL");
+  .refine(isHttpUrl, "Each URL must be an http or https URL");
 
 export const InputType = z.object({
   apiKey: z.string(),
@@ -59,6 +65,13 @@ export const FetchErrorType = z.object({
     title: "错误",
     "x-i18n": { title: { en: "Error", "zh-CN": "错误" } },
   }),
+  status: z
+    .number()
+    .optional()
+    .meta({
+      title: "HTTP 状态码",
+      "x-i18n": { title: { en: "HTTP status", "zh-CN": "HTTP 状态码" } },
+    }),
 });
 
 export const OutputType = z.object({
@@ -73,7 +86,7 @@ type ApiFetchResult = {
   text?: unknown;
 };
 
-type ApiFetchError = { url?: string; error?: unknown };
+type ApiFetchError = { url?: string; error?: unknown; status?: unknown };
 
 function toText(value: unknown): string {
   if (typeof value === "string") return value;
@@ -114,6 +127,7 @@ export async function tool({
       .map((item) => ({
         url: item.url ?? "",
         error: toText(item.error) || "Unknown error",
+        ...(typeof item.status === "number" ? { status: item.status } : {}),
       })),
   };
 }

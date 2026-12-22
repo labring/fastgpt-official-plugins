@@ -93,6 +93,14 @@ describe("TinyFish Search Tool", () => {
     expect(url.searchParams.has("language")).toBe(false);
   });
 
+  it("passes a location that is not a two-letter code unchanged", async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { results: [] }));
+
+    await tool({ apiKey: "tf-test", query: "q", location: "Vietnam" });
+
+    expect(sentRequest().url.searchParams.get("location")).toBe("Vietnam");
+  });
+
   it("returns an empty list for a missing or malformed results field", async () => {
     for (const body of [{}, { results: null }, { results: "x" }]) {
       fetchMock.mockResolvedValueOnce(jsonResponse(200, body));

@@ -37,7 +37,14 @@ describe("TinyFish Fetch Tool", () => {
           },
           { url: "https://example.com/b", title: null, text: { k: 1 } },
         ],
-        errors: [{ url: "https://example.com/c", error: "timeout" }],
+        errors: [
+          { url: "https://example.com/c", error: "timeout" },
+          {
+            url: "https://example.com/d",
+            error: "page_not_found",
+            status: 404,
+          },
+        ],
       }),
     );
 
@@ -82,7 +89,10 @@ describe("TinyFish Fetch Tool", () => {
           content: '{"k":1}',
         },
       ],
-      errors: [{ url: "https://example.com/c", error: "timeout" }],
+      errors: [
+        { url: "https://example.com/c", error: "timeout" },
+        { url: "https://example.com/d", error: "page_not_found", status: 404 },
+      ],
     });
   });
 
@@ -97,6 +107,26 @@ describe("TinyFish Fetch Tool", () => {
       "https://c.example",
     ]);
     expect(parsed.format).toBe("markdown");
+  });
+
+  it("keeps commas that belong to a single url", () => {
+    const parsed = InputType.parse({
+      apiKey: "k",
+      urls: "https://example.com/items?ids=1,2",
+    });
+    expect(parsed.urls).toEqual(["https://example.com/items?ids=1,2"]);
+  });
+
+  it("wraps network errors such as a redirect", async () => {
+    fetchMock.mockRejectedValue(
+      Object.assign(new TypeError("fetch failed"), {
+        cause: new Error("unexpected redirect"),
+      }),
+    );
+
+    await expect(
+      tool({ apiKey: "k", urls: ["https://example.com"], format: "markdown" }),
+    ).rejects.toThrow("TinyFish request failed: unexpected redirect");
   });
 
   it("rejects non-http urls, empty lists and more than ten urls", () => {
