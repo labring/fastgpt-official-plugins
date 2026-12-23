@@ -25,6 +25,7 @@ export async function main({
       database: database,
       maxIdle: maxConnections,
       connectTimeout: connectionTimeout,
+      disableEval: true,
       ...(ssl ? { ssl: {} } : {}),
     });
     const [result] = await sql.execute(_sql);

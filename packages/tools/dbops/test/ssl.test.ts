@@ -6,7 +6,12 @@ const mocks = vi.hoisted(() => ({
     execute: vi.fn(),
     end: vi.fn(),
   },
-  postgres: vi.fn(),
+  pg: {
+    clientConfigs: [] as Record<string, unknown>[],
+    connect: vi.fn(),
+    query: vi.fn(),
+    end: vi.fn(),
+  },
   oracle: {
     NUMBER: 1,
     DATE: 2,
@@ -27,8 +32,15 @@ vi.mock("mysql2/promise", () => ({
   default: mocks.mysql,
 }));
 
-vi.mock("postgres", () => ({
-  default: mocks.postgres,
+vi.mock("pg", () => ({
+  Client: class MockPgClient {
+    constructor(config: Record<string, unknown>) {
+      mocks.pg.clientConfigs.push(config);
+    }
+    connect = mocks.pg.connect;
+    query = mocks.pg.query;
+    end = mocks.pg.end;
+  },
 }));
 
 vi.mock("oracledb", () => ({
@@ -58,10 +70,10 @@ describe("dbops connection configuration", () => {
     mocks.mysql.execute.mockResolvedValue([[]]);
     mocks.mysql.end.mockResolvedValue(undefined);
 
-    mocks.postgres.mockReturnValue({
-      unsafe: vi.fn().mockResolvedValue([]),
-      end: vi.fn().mockResolvedValue(undefined),
-    });
+    mocks.pg.clientConfigs.length = 0;
+    mocks.pg.connect.mockResolvedValue(undefined);
+    mocks.pg.query.mockResolvedValue({ rows: [] });
+    mocks.pg.end.mockResolvedValue(undefined);
 
     mocks.oracle.createPool.mockResolvedValue({
       getConnection: vi.fn().mockResolvedValue({
@@ -102,16 +114,27 @@ describe("dbops connection configuration", () => {
     });
 
     expect(mocks.mysql.createConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ ssl: {} }),
+      expect.objectContaining({ disableEval: true, ssl: {} }),
     );
   });
 
   it("enables SSL in PostgreSQL", async () => {
     await postgresqlMain(baseInput());
 
-    expect(mocks.postgres).toHaveBeenCalledWith(
-      expect.objectContaining({ ssl: true }),
-    );
+    expect(mocks.pg.clientConfigs).toEqual([
+      expect.objectContaining({
+        host: "db.example.com",
+        port: 5432,
+        database: "app",
+        user: "user",
+        password: "password",
+        connectionTimeoutMillis: 30000,
+        ssl: true,
+      }),
+    ]);
+    expect(mocks.pg.connect).toHaveBeenCalledOnce();
+    expect(mocks.pg.query).toHaveBeenCalledWith("SELECT 1");
+    expect(mocks.pg.end).toHaveBeenCalledOnce();
   });
 
   it("enables encryption in SQL Server", () => {
