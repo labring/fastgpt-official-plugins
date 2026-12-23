@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import toolSet from "..";
+import toolSet from "../index";
 import { applyJsonPatch } from "../src/patch";
 import { queryJsonPath } from "../src/path";
 import { extractStructure } from "../src/structure";
@@ -41,6 +41,54 @@ describe("jsonProcessor toolset", () => {
       "Sword of Honour",
       "Moby Dick",
     ]);
+  });
+
+  test("supports JSONPath filters, slices, recursive descent, and resultTypes without eval", async () => {
+    const filtered = await queryJsonPath({
+      json: sampleJson,
+      path: "$.store.book[?(@.price < 10 && @.category == 'fiction')].title",
+    });
+    expect(filtered.matches).toEqual(["Moby Dick"]);
+
+    const sliced = await queryJsonPath({
+      json: sampleJson,
+      path: "$.store.book[-2:].title",
+    });
+    expect(sliced.matches).toEqual(["Sword of Honour", "Moby Dick"]);
+
+    const prices = await queryJsonPath({
+      json: sampleJson,
+      path: "$..price",
+    });
+    expect(prices.matches).toEqual([8.95, 12.99, 8.99, 19.95]);
+
+    const pointers = await queryJsonPath({
+      json: sampleJson,
+      path: "$.store.book[0].title",
+      resultType: "pointer",
+    });
+    expect(pointers.matches).toEqual(["/store/book/0/title"]);
+
+    const all = await queryJsonPath({
+      json: sampleJson,
+      path: "$.store.bicycle.color",
+      resultType: "all",
+    });
+    expect(all.matches).toEqual([
+      {
+        path: "$['store']['bicycle']['color']",
+        value: "red",
+        parent: { color: "red", price: 19.95 },
+        parentProperty: "color",
+        pointer: "/store/bicycle/color",
+      },
+    ]);
+
+    const regexMatched = await queryJsonPath({
+      json: sampleJson,
+      path: "$.store.book[?(@.title =~ /Dick$/)].title",
+    });
+    expect(regexMatched.matches).toEqual(["Moby Dick"]);
   });
 
   test("extracts structured fields", async () => {
