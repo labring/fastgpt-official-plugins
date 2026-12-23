@@ -1,6 +1,8 @@
 import {
   defineSecretSchema,
   type ExternalDatasetChunkType,
+  type ExternalDatasetGetDocumentInputType,
+  type ExternalDatasetGetDocumentResultType,
   type ExternalDatasetListDatasetsInputType,
   type ExternalDatasetListDatasetsResultType,
   type ExternalDatasetSearchInputType,
@@ -40,7 +42,7 @@ export const secretSchema = defineSecretSchema({
     isSecret: false,
   },
   workspaceId: {
-    type: z.string().trim().min(1).default("default"),
+    type: z.string().trim().min(1).default("default").optional(),
     title: { en: "Workspace ID", "zh-CN": "工作空间 ID" },
     description: {
       en: "MaxKB v2/v3 workspace ID (default: default, used with Admin Token)",
@@ -197,9 +199,10 @@ const getAdminListPath = (
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
     return `/api/dataset/${page}/${pageSize}${suffix}`;
   }
-  const ws = encodeURIComponent(secrets.workspaceId);
+  const workspaceId = secrets.workspaceId || "default";
+  const ws = encodeURIComponent(workspaceId);
   // MaxKB v2/v3 分页接口未传 folder_id 时会按 None 校验报错 "Folder not found"，需显式传 workspaceId 作为根 folder_id
-  qs.set("folder_id", secrets.workspaceId);
+  qs.set("folder_id", workspaceId);
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
   return `/admin/api/workspace/${ws}/knowledge/${page}/${pageSize}${suffix}`;
 };
@@ -288,7 +291,10 @@ type MaxKBHitItem = {
   };
 };
 
-function mapHitsToChunks(rawHits: MaxKBHitItem[]): ExternalDatasetChunkType[] {
+function mapHitsToChunks(
+  rawHits: MaxKBHitItem[],
+  includeDocumentId: boolean,
+): ExternalDatasetChunkType[] {
   const chunks: ExternalDatasetChunkType[] = [];
   for (const item of rawHits) {
     const content = (item.paragraph ?? item.content ?? "").trim();
@@ -308,6 +314,7 @@ function mapHitsToChunks(rawHits: MaxKBHitItem[]): ExternalDatasetChunkType[] {
 
     chunks.push({
       ...(chunkId ? { id: chunkId } : {}),
+      ...(includeDocumentId && documentId ? { documentId } : {}),
       content,
       ...(item.title ? { title: item.title } : {}),
       ...(sourceName ? { sourceName } : {}),
@@ -351,15 +358,17 @@ export async function searchMaxKBDataset(
       },
     );
     return {
-      chunks: mapHitsToChunks(Array.isArray(res?.hits) ? res.hits : []),
+      // MaxKB v3 chat- API Key 不具备管理端段落读取接口，故不暴露 documentId，宿主侧保持只读分块模式
+      chunks: mapHitsToChunks(Array.isArray(res?.hits) ? res.hits : [], false),
     };
   }
 
   // MaxKB v2/v3 管理员 Token 或 v1 接口：走 hit_test
+  const workspaceId = secrets.workspaceId || "default";
   const path =
     secrets.apiVersion === "v1"
       ? `/api/dataset/${encodedId}/hit_test`
-      : `/admin/api/workspace/${encodeURIComponent(secrets.workspaceId)}/knowledge/${encodedId}/hit_test`;
+      : `/admin/api/workspace/${encodeURIComponent(workspaceId)}/knowledge/${encodedId}/hit_test`;
 
   const raw = await requestMaxKBAdmin<MaxKBHitItem[]>(secrets, path, {
     method: "POST",
@@ -371,5 +380,74 @@ export async function searchMaxKBDataset(
     }),
   });
 
-  return { chunks: mapHitsToChunks(Array.isArray(raw) ? raw : []) };
+  return { chunks: mapHitsToChunks(Array.isArray(raw) ? raw : [], true) };
+}
+
+type MaxKBParagraphRecord = {
+  id?: string;
+  title?: string;
+  content?: string;
+};
+
+export async function getMaxKBDocument(
+  input: ExternalDatasetGetDocumentInputType,
+  secrets: MaxKBSecrets,
+  remoteDatasetId?: string,
+): Promise<ExternalDatasetGetDocumentResultType> {
+  if (!remoteDatasetId) {
+    throw new Error("remoteDatasetId is required for MaxKB document preview");
+  }
+  if (secrets.apiVersion !== "v1" && isChatUserApiKey(secrets.apiKey)) {
+    throw new Error(
+      "MaxKB v3 chat- API keys do not support full document paragraph reading; use an Admin Token instead",
+    );
+  }
+
+  const page = input.page ?? 1;
+  const pageSize = input.pageSize ?? 20;
+  const encodedDatasetId = encodeURIComponent(remoteDatasetId);
+  const encodedDocumentId = encodeURIComponent(input.documentId);
+  const workspaceId = secrets.workspaceId || "default";
+  const path =
+    secrets.apiVersion === "v1"
+      ? `/api/dataset/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${page}/${pageSize}`
+      : `/admin/api/workspace/${encodeURIComponent(workspaceId)}/knowledge/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${page}/${pageSize}`;
+
+  const raw = await requestMaxKBAdmin<
+    | MaxKBParagraphRecord[]
+    | { records?: MaxKBParagraphRecord[]; total?: number }
+  >(secrets, path, { method: "GET" });
+
+  const records = Array.isArray(raw) ? raw : (raw?.records ?? []);
+  const total =
+    !Array.isArray(raw) && typeof raw?.total === "number"
+      ? raw.total
+      : undefined;
+  const offset = (page - 1) * pageSize;
+
+  const chunks = records
+    .map((item, idx) => {
+      const content = item.content?.trim();
+      if (!content) return null;
+      return {
+        ...(item.id ? { id: item.id } : {}),
+        ...(item.title ? { title: item.title } : {}),
+        content,
+        chunkIndex: offset + idx,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  return {
+    kind: "chunks",
+    documentId: input.documentId,
+    chunks,
+    ...(total !== undefined ? { total } : {}),
+    page,
+    pageSize,
+    hasMore:
+      total !== undefined
+        ? page * pageSize < total
+        : records.length >= pageSize,
+  };
 }

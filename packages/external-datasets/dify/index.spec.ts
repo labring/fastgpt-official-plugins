@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getDifyDocument,
   listDifyDatasets,
   searchDifyDataset,
   secretSchema,
@@ -86,6 +87,7 @@ describe("dify external dataset plugin", () => {
     expect(res.chunks).toHaveLength(2);
     expect(res.chunks[0]).toMatchObject({
       id: "seg-1",
+      documentId: "doc-1",
       content:
         "FastGPT supports external datasets.\n\nRead-only real-time retrieval.",
       sourceName: "guide.md",
@@ -93,5 +95,65 @@ describe("dify external dataset plugin", () => {
       chunkIndex: 1,
     });
     expect(res.chunks[1]?.score).toBeUndefined();
+  });
+
+  it("fetches paginated document segments via getDifyDocument", async () => {
+    const fetchMock = vi.fn().mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: [
+              {
+                id: "seg-1",
+                position: 1,
+                content: "Paragraph 1",
+                answer: "Answer 1",
+                keywords: ["intro"],
+              },
+              {
+                id: "seg-2",
+                position: 2,
+                content: "Paragraph 2",
+              },
+            ],
+            has_more: true,
+            total: 10,
+            page: 1,
+            limit: 2,
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const doc = await getDifyDocument(
+      { documentId: "doc-1", page: 1, pageSize: 2 },
+      secrets,
+      "kb-1",
+    );
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      "/datasets/kb-1/documents/doc-1/segments?page=1&limit=2",
+    );
+    expect(doc).toEqual({
+      kind: "chunks",
+      documentId: "doc-1",
+      chunks: [
+        {
+          id: "seg-1",
+          content: "Paragraph 1\n\nAnswer 1",
+          chunkIndex: 1,
+          metadata: { keywords: ["intro"] },
+        },
+        {
+          id: "seg-2",
+          content: "Paragraph 2",
+          chunkIndex: 2,
+        },
+      ],
+      total: 10,
+      page: 1,
+      pageSize: 2,
+      hasMore: true,
+    });
   });
 });

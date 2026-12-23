@@ -30,7 +30,7 @@ export const secretSchema = defineSecretSchema({
     isSecret: false,
   },
   authHeaderName: {
-    type: z.string().trim().default("Authorization"),
+    type: z.string().trim().default("Authorization").optional(),
     title: { en: "Auth Header Name", "zh-CN": "认证请求头名称" },
     description: {
       en: "Header name for authentication (default: Authorization)",
@@ -86,8 +86,9 @@ function buildHeaders(secrets: CustomHttpSecrets): Record<string, string> {
       }
     }
   }
-  if (secrets.authHeaderName && secrets.authHeaderValue) {
-    headers[secrets.authHeaderName] = secrets.authHeaderValue;
+  const authHeaderName = secrets.authHeaderName?.trim() || "Authorization";
+  if (secrets.authHeaderValue) {
+    headers[authHeaderName] = secrets.authHeaderValue;
   }
   return headers;
 }
@@ -184,6 +185,9 @@ export async function searchCustomHttp(
 
     chunks.push({
       ...(typeof item.id === "string" && item.id ? { id: item.id } : {}),
+      ...(typeof item.documentId === "string" && item.documentId
+        ? { documentId: item.documentId }
+        : {}),
       content,
       ...(typeof item.title === "string" && item.title
         ? { title: item.title }

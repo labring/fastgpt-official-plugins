@@ -3,6 +3,7 @@ import {
   defineExternalDatasetManifest,
 } from "@fastgpt-plugin/sdk-factory";
 import {
+  getDifyDocument,
   inputSchema,
   listDifyDatasets,
   searchDifyDataset,
@@ -36,5 +37,7 @@ export default defineExternalDataset({
       searchDifyDataset(input, ctx.secrets, ctx.remoteDatasetId),
     validate: (ctx) => validateDify(ctx.secrets),
     listDatasets: (input, ctx) => listDifyDatasets(input, ctx.secrets),
+    getDocument: (input, ctx) =>
+      getDifyDocument(input, ctx.secrets, ctx.remoteDatasetId),
   },
 });

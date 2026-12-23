@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getMaxKBDocument,
   listMaxKBDatasets,
   searchMaxKBDataset,
   secretSchema,
@@ -70,6 +71,7 @@ describe("maxkb external dataset plugin", () => {
     expect(res.chunks).toEqual([
       {
         id: "p-1",
+        documentId: "doc-1",
         title: "Install",
         content: "Deploy MaxKB with Docker.",
         sourceName: "install.pdf",
@@ -77,6 +79,54 @@ describe("maxkb external dataset plugin", () => {
         metadata: { documentId: "doc-1" },
       },
     ]);
+  });
+
+  it("fetches paginated paragraphs via getMaxKBDocument for admin tokens and rejects chat- keys", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: 200,
+              data: {
+                total: 2,
+                records: [
+                  { id: "p-1", title: "Install", content: "Deploy MaxKB." },
+                  { id: "p-2", title: "Config", content: "Configure env." },
+                ],
+              },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    const doc = await getMaxKBDocument(
+      { documentId: "doc-1", page: 1, pageSize: 20 },
+      secrets,
+      "mk-1",
+    );
+    expect(doc).toEqual({
+      kind: "chunks",
+      documentId: "doc-1",
+      chunks: [
+        { id: "p-1", title: "Install", content: "Deploy MaxKB.", chunkIndex: 0 },
+        { id: "p-2", title: "Config", content: "Configure env.", chunkIndex: 1 },
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 20,
+      hasMore: false,
+    });
+
+    const chatSecrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "chat-test-key",
+    });
+    await expect(
+      getMaxKBDocument({ documentId: "doc-1" }, chatSecrets, "mk-1"),
+    ).rejects.toThrow("chat- API keys do not support full document paragraph reading");
   });
 
   it("supports MaxKB v3 chat- user API key via knowledge_mcp and /chat/api/v3/knowledge/{id}/retrieve", async () => {

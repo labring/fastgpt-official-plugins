@@ -1,6 +1,8 @@
 import {
   defineSecretSchema,
   type ExternalDatasetChunkType,
+  type ExternalDatasetGetDocumentInputType,
+  type ExternalDatasetGetDocumentResultType,
   type ExternalDatasetListDatasetsInputType,
   type ExternalDatasetListDatasetsResultType,
   type ExternalDatasetSearchInputType,
@@ -162,8 +164,11 @@ export async function searchDifyDataset(
 
     const content = rawAnswer ? `${rawContent}\n\n${rawAnswer}` : rawContent;
 
+    const documentId = seg?.document_id ?? seg?.document?.id;
+
     chunks.push({
       ...(seg?.id ? { id: seg.id } : {}),
+      ...(documentId ? { documentId } : {}),
       content,
       ...(seg?.document?.name ? { sourceName: seg.document.name } : {}),
       ...(typeof record.score === "number" && Number.isFinite(record.score)
@@ -173,7 +178,7 @@ export async function searchDifyDataset(
         ? { chunkIndex: seg.position }
         : {}),
       metadata: {
-        ...(seg?.document_id ? { documentId: seg.document_id } : {}),
+        ...(documentId ? { documentId } : {}),
         ...(seg?.keywords?.length ? { keywords: seg.keywords } : {}),
         ...(rawAnswer ? { answer: rawAnswer } : {}),
         ...(seg?.document?.data_source_type
@@ -184,4 +189,66 @@ export async function searchDifyDataset(
   }
 
   return { chunks };
+}
+
+type DifySegmentsResponse = {
+  data?: Array<{
+    id?: string;
+    position?: number;
+    content?: string;
+    answer?: string | null;
+    keywords?: string[];
+  }>;
+  has_more?: boolean;
+  total?: number;
+  page?: number;
+  limit?: number;
+};
+
+export async function getDifyDocument(
+  input: ExternalDatasetGetDocumentInputType,
+  secrets: DifySecrets,
+  remoteDatasetId?: string,
+): Promise<ExternalDatasetGetDocumentResultType> {
+  if (!remoteDatasetId) {
+    throw new Error("remoteDatasetId is required for Dify document preview");
+  }
+
+  const page = input.page ?? 1;
+  const pageSize = input.pageSize ?? 20;
+  const query = new URLSearchParams({
+    page: String(page),
+    limit: String(pageSize),
+  });
+
+  const data = await requestDify<DifySegmentsResponse>(
+    secrets,
+    `/datasets/${encodeURIComponent(remoteDatasetId)}/documents/${encodeURIComponent(input.documentId)}/segments?${query.toString()}`,
+    { method: "GET" },
+  );
+
+  const chunks = (data.data ?? [])
+    .map((seg, idx) => {
+      const rawContent = seg.content?.trim();
+      if (!rawContent) return null;
+      const rawAnswer = seg.answer?.trim();
+      const content = rawAnswer ? `${rawContent}\n\n${rawAnswer}` : rawContent;
+      return {
+        ...(seg.id ? { id: seg.id } : {}),
+        content,
+        chunkIndex: typeof seg.position === "number" ? seg.position : idx,
+        ...(seg.keywords?.length ? { metadata: { keywords: seg.keywords } } : {}),
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  return {
+    kind: "chunks",
+    documentId: input.documentId,
+    chunks,
+    ...(typeof data.total === "number" ? { total: data.total } : {}),
+    page: data.page ?? page,
+    pageSize: data.limit ?? pageSize,
+    ...(typeof data.has_more === "boolean" ? { hasMore: data.has_more } : {}),
+  };
 }

@@ -1,6 +1,8 @@
 import {
   defineSecretSchema,
   type ExternalDatasetChunkType,
+  type ExternalDatasetGetDocumentInputType,
+  type ExternalDatasetGetDocumentResultType,
   type ExternalDatasetListDatasetsInputType,
   type ExternalDatasetListDatasetsResultType,
   type ExternalDatasetSearchInputType,
@@ -176,6 +178,7 @@ export async function searchRagFlowDataset(
 
     chunks.push({
       ...(item.id ? { id: item.id } : {}),
+      ...(item.document_id ? { documentId: item.document_id } : {}),
       content,
       ...(item.document_keyword ? { sourceName: item.document_keyword } : {}),
       ...(typeof item.similarity === "number" &&
@@ -199,4 +202,72 @@ export async function searchRagFlowDataset(
   }
 
   return { chunks };
+}
+
+type RagFlowDocumentChunksData = {
+  chunks?: Array<{
+    id?: string;
+    content?: string;
+    important_keywords?: string[];
+  }>;
+  doc?: {
+    id?: string;
+    name?: string;
+  };
+  total?: number;
+};
+
+export async function getRagFlowDocument(
+  input: ExternalDatasetGetDocumentInputType,
+  secrets: RagFlowSecrets,
+  remoteDatasetId?: string,
+): Promise<ExternalDatasetGetDocumentResultType> {
+  if (!remoteDatasetId) {
+    throw new Error("remoteDatasetId is required for RAGFlow document preview");
+  }
+
+  const page = input.page ?? 1;
+  const pageSize = input.pageSize ?? 20;
+  const query = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+
+  const data = await requestRagFlow<RagFlowDocumentChunksData>(
+    secrets,
+    `/datasets/${encodeURIComponent(remoteDatasetId)}/documents/${encodeURIComponent(input.documentId)}/chunks?${query.toString()}`,
+    { method: "GET" },
+  );
+
+  const rawChunks = data?.chunks ?? [];
+  const offset = (page - 1) * pageSize;
+  const chunks = rawChunks
+    .map((item, idx) => {
+      const content = item.content?.trim();
+      if (!content) return null;
+      return {
+        ...(item.id ? { id: item.id } : {}),
+        content,
+        chunkIndex: offset + idx,
+        ...(item.important_keywords?.length
+          ? { metadata: { importantKeywords: item.important_keywords } }
+          : {}),
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  const total = typeof data?.total === "number" ? data.total : undefined;
+  const hasMore =
+    total !== undefined ? page * pageSize < total : rawChunks.length >= pageSize;
+
+  return {
+    kind: "chunks",
+    documentId: input.documentId,
+    ...(data?.doc?.name ? { title: data.doc.name } : {}),
+    chunks,
+    ...(total !== undefined ? { total } : {}),
+    page,
+    pageSize,
+    hasMore,
+  };
 }

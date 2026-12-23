@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getRagFlowDocument,
   listRagFlowDatasets,
   searchRagFlowDataset,
   secretSchema,
@@ -93,11 +94,61 @@ describe("ragflow external dataset plugin", () => {
     expect(res.chunks).toEqual([
       {
         id: "chunk-1",
+        documentId: "doc-1",
         content: "RAGFlow hybrid search content",
         sourceName: "manual.pdf",
         score: 0.95,
         metadata: { documentId: "doc-1", kbId: "rf-1" },
       },
     ]);
+  });
+
+  it("fetches paginated document chunks via getRagFlowDocument", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({
+              code: 0,
+              data: {
+                doc: { id: "doc-1", name: "manual.pdf" },
+                total: 25,
+                chunks: [
+                  {
+                    id: "chunk-1",
+                    content: "Section 1 content",
+                    important_keywords: ["ragflow"],
+                  },
+                ],
+              },
+            }),
+            { status: 200 },
+          ),
+      ),
+    );
+
+    const doc = await getRagFlowDocument(
+      { documentId: "doc-1", page: 1, pageSize: 20 },
+      secrets,
+      "rf-1",
+    );
+    expect(doc).toEqual({
+      kind: "chunks",
+      documentId: "doc-1",
+      title: "manual.pdf",
+      chunks: [
+        {
+          id: "chunk-1",
+          content: "Section 1 content",
+          chunkIndex: 0,
+          metadata: { importantKeywords: ["ragflow"] },
+        },
+      ],
+      total: 25,
+      page: 1,
+      pageSize: 20,
+      hasMore: true,
+    });
   });
 });

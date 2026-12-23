@@ -3,6 +3,7 @@ import {
   defineExternalDatasetManifest,
 } from "@fastgpt-plugin/sdk-factory";
 import {
+  getRagFlowDocument,
   inputSchema,
   listRagFlowDatasets,
   searchRagFlowDataset,
@@ -35,5 +36,7 @@ export default defineExternalDataset({
       searchRagFlowDataset(input, ctx.secrets, ctx.remoteDatasetId),
     validate: (ctx) => validateRagFlow(ctx.secrets),
     listDatasets: (input, ctx) => listRagFlowDatasets(input, ctx.secrets),
+    getDocument: (input, ctx) =>
+      getRagFlowDocument(input, ctx.secrets, ctx.remoteDatasetId),
   },
 });
