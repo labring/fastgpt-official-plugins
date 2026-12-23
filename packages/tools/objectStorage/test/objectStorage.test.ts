@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   InputType as createPresignedUrlInputType,
   tool as createPresignedUrlTool,
@@ -17,6 +17,7 @@ import {
 } from "../children/uploadTextObject/src";
 import {
   assertTextSize,
+  createObjectStorageClient,
   createPresignedObjectUrl,
   getObjectText,
   listObjects,
@@ -27,13 +28,24 @@ import {
   uploadTextObject,
 } from "../client";
 
-vi.mock("@aws-sdk/s3-request-presigner", () => ({
-  getSignedUrl: vi.fn(
-    async () => "https://storage.example.com/file.txt?X-Amz-Signature=mock",
-  ),
-}));
+function createMockClient(
+  overrides: Partial<ObjectStorageClient> = {},
+): ObjectStorageClient {
+  return {
+    listObjectsV2: vi.fn(),
+    putObject: vi.fn(),
+    headObject: vi.fn(),
+    getObject: vi.fn(),
+    presignGetObject: vi.fn(),
+    ...overrides,
+  };
+}
 
 describe("objectStorage toolset", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("exports all tool callbacks", () => {
     expect(typeof listObjectsTool).toBe("function");
     expect(typeof uploadTextObjectTool).toBe("function");
@@ -108,8 +120,8 @@ describe("objectStorage toolset", () => {
   });
 
   it("lists objects using a mocked client", async () => {
-    const client: ObjectStorageClient = {
-      send: vi.fn(async () => ({
+    const client = createMockClient({
+      listObjectsV2: vi.fn(async () => ({
         Contents: [
           {
             Key: "docs/a.txt",
@@ -121,7 +133,7 @@ describe("objectStorage toolset", () => {
         ],
         IsTruncated: false,
       })),
-    };
+    });
 
     await expect(
       listObjects({ client, bucket: "docs", prefix: "docs", maxKeys: 10 }),
@@ -141,12 +153,12 @@ describe("objectStorage toolset", () => {
   });
 
   it("uploads text using a mocked client", async () => {
-    const client: ObjectStorageClient = {
-      send: vi.fn(async () => ({
+    const client = createMockClient({
+      putObject: vi.fn(async () => ({
         ETag: "etag",
         VersionId: "v1",
       })),
-    };
+    });
 
     await expect(
       uploadTextObject({
@@ -166,19 +178,15 @@ describe("objectStorage toolset", () => {
   });
 
   it("downloads text using a mocked client", async () => {
-    const client: ObjectStorageClient = {
-      send: vi
-        .fn()
-        .mockResolvedValueOnce({ ContentLength: 5 })
-        .mockResolvedValueOnce({
-          Body: {
-            transformToString: async () => "hello",
-          },
-          ContentType: "text/plain",
-          LastModified: new Date("2026-01-01T00:00:00.000Z"),
-          ETag: "etag",
-        }),
-    };
+    const client = createMockClient({
+      headObject: vi.fn(async () => ({ ContentLength: 5 })),
+      getObject: vi.fn(async () => ({
+        text: "hello",
+        ContentType: "text/plain",
+        LastModified: new Date("2026-01-01T00:00:00.000Z"),
+        ETag: "etag",
+      })),
+    });
 
     await expect(
       getObjectText({
@@ -198,23 +206,141 @@ describe("objectStorage toolset", () => {
     });
   });
 
-  it("creates a read-only presigned URL", async () => {
-    const client = {} as Parameters<
-      typeof createPresignedObjectUrl
-    >[0]["client"];
-
-    await expect(
-      createPresignedObjectUrl({
-        client,
-        bucket: "docs",
-        key: "a.txt",
-        expiresIn: 60,
-      }),
-    ).resolves.toEqual({
-      key: "a.txt",
+  it("creates a real SigV4 presigned URL", async () => {
+    const client = createObjectStorageClient({
+      endpoint: "https://s3.example.com",
+      region: "us-east-1",
+      accessKeyId: "AKIAIOSFODNN7EXAMPLE",
+      secretAccessKey: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
       bucket: "docs",
-      url: "https://storage.example.com/file.txt?X-Amz-Signature=mock",
+      forcePathStyle: true,
+    });
+
+    const result = await createPresignedObjectUrl({
+      client,
+      bucket: "docs",
+      key: "folder/a b.txt",
       expiresIn: 60,
+    });
+
+    expect(result.key).toBe("folder/a b.txt");
+    expect(result.bucket).toBe("docs");
+    expect(result.expiresIn).toBe(60);
+
+    const parsed = new URL(result.url);
+    expect(parsed.origin).toBe("https://s3.example.com");
+    expect(parsed.pathname).toBe("/docs/folder/a%20b.txt");
+    expect(parsed.searchParams.get("X-Amz-Algorithm")).toBe("AWS4-HMAC-SHA256");
+    expect(parsed.searchParams.get("X-Amz-Expires")).toBe("60");
+    expect(parsed.searchParams.get("X-Amz-SignedHeaders")).toBe("host");
+    expect(parsed.searchParams.get("X-Amz-Signature")).toMatch(
+      /^[0-9a-f]{64}$/,
+    );
+  });
+
+  it("executes signed S3 HTTP requests via global fetch", async () => {
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        calls.push({ url, init });
+        if (init?.method === "GET" && url.includes("list-type=2")) {
+          return new Response(
+            `<?xml version="1.0" encoding="UTF-8"?>
+<ListBucketResult>
+  <IsTruncated>false</IsTruncated>
+  <Contents>
+    <Key>docs/a &amp; b.txt</Key>
+    <LastModified>2026-01-01T00:00:00.000Z</LastModified>
+    <ETag>&quot;abc123&quot;</ETag>
+    <Size>11</Size>
+    <StorageClass>STANDARD</StorageClass>
+  </Contents>
+</ListBucketResult>`,
+            { status: 200 },
+          );
+        }
+        if (init?.method === "PUT") {
+          return new Response("", {
+            status: 200,
+            headers: { etag: '"put-etag"', "x-amz-version-id": "v2" },
+          });
+        }
+        if (init?.method === "HEAD") {
+          return new Response("", {
+            status: 200,
+            headers: { "content-length": "5" },
+          });
+        }
+        return new Response("hello", {
+          status: 200,
+          headers: {
+            "content-type": "text/plain",
+            etag: '"get-etag"',
+            "last-modified": "Thu, 01 Jan 2026 00:00:00 GMT",
+          },
+        });
+      }),
+    );
+
+    const client = createObjectStorageClient({
+      endpoint: "https://s3.example.com",
+      region: "us-east-1",
+      accessKeyId: "AKIA_TEST",
+      secretAccessKey: "SECRET_TEST",
+      bucket: "docs",
+      forcePathStyle: false,
+    });
+
+    const listed = await listObjects({
+      client,
+      bucket: "docs",
+      prefix: "docs",
+      maxKeys: 10,
+    });
+    expect(listed.objects).toEqual([
+      {
+        key: "docs/a & b.txt",
+        size: 11,
+        lastModified: "2026-01-01T00:00:00.000Z",
+        eTag: '"abc123"',
+        storageClass: "STANDARD",
+      },
+    ]);
+    expect(calls[0]?.url).toBe(
+      "https://docs.s3.example.com/?list-type=2&max-keys=10&prefix=docs",
+    );
+    expect(
+      (calls[0]?.init?.headers as Record<string, string>).authorization,
+    ).toContain("AWS4-HMAC-SHA256 Credential=AKIA_TEST/");
+
+    const uploaded = await uploadTextObject({
+      client,
+      bucket: "docs",
+      key: "docs/hello.txt",
+      text: "hello",
+    });
+    expect(uploaded).toEqual({
+      key: "docs/hello.txt",
+      bucket: "docs",
+      size: 5,
+      eTag: '"put-etag"',
+      versionId: "v2",
+    });
+
+    const fetched = await getObjectText({
+      client,
+      bucket: "docs",
+      key: "docs/hello.txt",
+    });
+    expect(fetched).toEqual({
+      key: "docs/hello.txt",
+      bucket: "docs",
+      text: "hello",
+      contentType: "text/plain",
+      size: 5,
+      lastModified: "2026-01-01T00:00:00.000Z",
+      eTag: '"get-etag"',
     });
   });
 });
