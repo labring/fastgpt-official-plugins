@@ -1,3 +1,7 @@
+/**
+ * @deprecated This plugin is deprecated and will no longer be maintained.
+ * Use `dbops` instead.
+ */
 import mysql from "mysql2/promise"; // MySQL 客户端
 import { Client as PgClient } from "pg"; // PostgreSQL 客户端
 import { z } from "zod";

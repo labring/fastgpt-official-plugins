@@ -1,4 +1,6 @@
-# Database Connection
+# Database Connection (Deprecated)
+
+> **Deprecated**: This plugin is deprecated and will no longer receive updates. Please use `dbops` instead.
 
 FastGPT official general-purpose database connection and SQL execution tool, supporting major relational databases including MySQL, PostgreSQL, and Microsoft SQL Server. By integrating database query capabilities into FastGPT workflows, AI agents can automatically generate and execute SQL queries based on user intent, enabling automated business data retrieval, multi-dimensional analysis, and intelligent summarization.
 

@@ -1,3 +1,7 @@
+/**
+ * @deprecated This plugin is deprecated and will no longer be maintained.
+ * Use `dbops` instead.
+ */
 import {
   createToolHandler,
   defineInputSchema,
@@ -76,12 +80,13 @@ const tool = defineTool({
   manifest: {
     pluginId: "databaseConnection",
     name: {
-      en: "Database Connection",
-      "zh-CN": "数据库连接",
+      en: "Database Connection (Deprecated)",
+      "zh-CN": "数据库连接（已弃用）",
     },
     description: {
-      en: "Can connect to common databases and execute sql",
-      "zh-CN": "可连接常用数据库，并执行sql",
+      en: "[Deprecated] Can connect to common databases and execute sql. This plugin is no longer maintained.",
+      "zh-CN":
+        "[已弃用] 可连接常用数据库，并执行sql。该插件已停止维护，后续不再更新。",
     },
     version: "0.1.2",
     versionDescription: {
