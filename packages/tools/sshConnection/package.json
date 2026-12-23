@@ -13,6 +13,20 @@
   "dependencies": {
     "ssh2": "^1.17.0"
   },
+  "fastgptPlugin": {
+    "build": {
+      "alias": {
+        "cpu-features": "./src/stubs/cpu-features.cjs",
+        "./crypto/build/Release/sshcrypto.node": "./src/stubs/sshcrypto.cjs",
+        "./crypto/poly1305.js": "./src/stubs/poly1305.cjs",
+        "./agent.js": "./src/stubs/agent.cjs",
+        "./protocol/SFTP.js": "./src/stubs/sftp.cjs",
+        "./server.js": "./src/stubs/server.cjs",
+        "./http-agents.js": "./src/stubs/http-agents.cjs",
+        "./keygen.js": "./src/stubs/keygen.cjs"
+      }
+    }
+  },
   "devDependencies": {
     "@fastgpt-plugin/cli": "catalog:",
     "@fastgpt-plugin/sdk-factory": "catalog:",
