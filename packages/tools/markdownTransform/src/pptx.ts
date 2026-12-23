@@ -1,18 +1,19 @@
-import { z } from 'zod';
-import { uploadFile } from '../utils/uploadFile';
-import PptxGenJS from 'pptxgenjs';
-import MarkdownIt from 'markdown-it';
-import { OutputType } from './type';
+import type { Buffer } from "node:buffer";
+import MarkdownIt from "markdown-it";
+import { z } from "zod";
+import { uploadFile } from "../utils/uploadFile";
+import { PptxPresentation, type PptxSlide } from "./pptx-builder";
 import {
+  calculateDisplaySize,
   downloadImage,
   getImageDimensions,
-  calculateDisplaySize,
-  getImageExtension
-} from './shared';
+  getImageExtension,
+} from "./shared";
+import type { OutputType } from "./type";
 
 export const InputType = z.object({
-  markdown: z.string().describe('Markdown content to convert'),
-  filename: z.string().optional().describe('Custom filename without extension')
+  markdown: z.string().describe("Markdown content to convert"),
+  filename: z.string().optional().describe("Custom filename without extension"),
 });
 
 // slide styles config
@@ -20,51 +21,56 @@ const slideStyles = {
   title: {
     fontSize: 44,
     bold: true,
-    color: '333333'
+    color: "333333",
   },
   subtitle: {
     fontSize: 24,
-    color: '666666'
+    color: "666666",
   },
   heading: {
     fontSize: 32,
     bold: true,
-    color: '333333'
+    color: "333333",
   },
   body: {
     fontSize: 18,
-    color: '333333'
+    color: "333333",
   },
   list: {
     fontSize: 16,
-    color: '333333'
+    color: "333333",
   },
   code: {
     fontSize: 14,
-    color: '333333',
-    fontFace: 'Courier New',
-    fill: { color: 'EEEEEE' }
+    color: "333333",
+    fontFace: "Courier New",
+    fill: { color: "EEEEEE" },
   },
   table: {
     fontSize: 14,
-    color: '333333',
-    border: { type: 'solid' as const, color: 'CCCCCC', pt: 1 },
-    fill: { color: 'EEEEEE' }
+    color: "333333",
+    border: { type: "solid" as const, color: "CCCCCC", pt: 1 },
+    fill: { color: "EEEEEE" },
   },
   tableCell: {
     fontSize: 14,
-    color: '333333'
+    color: "333333",
   },
   error: {
     fontSize: 14,
-    color: '666666',
-    italic: true
-  }
+    color: "666666",
+    italic: true,
+  },
 };
 
 function createRichText(
   text: string,
-  options: { bold?: boolean; italic?: boolean; color?: string; size?: number } = {}
+  options: {
+    bold?: boolean;
+    italic?: boolean;
+    color?: string;
+    size?: number;
+  } = {},
 ): {
   text: string;
   options: { bold?: boolean; italic?: boolean; color?: string; size?: number };
@@ -72,12 +78,15 @@ function createRichText(
   return {
     text,
     options: {
-      ...options
-    }
+      ...options,
+    },
   };
 }
 
-async function processImageFromText(text: string, slide: PptxGenJS.Slide): Promise<boolean> {
+async function processImageFromText(
+  text: string,
+  slide: PptxSlide,
+): Promise<boolean> {
   const imageMatch = text.match(/!\[([^\]]*)\]\(([^)]+)\)/);
   if (!imageMatch) return false;
 
@@ -86,21 +95,24 @@ async function processImageFromText(text: string, slide: PptxGenJS.Slide): Promi
   try {
     const imageBuffer = await downloadImage(src);
     const originalDimensions = getImageDimensions(imageBuffer);
-    const displaySize = calculateDisplaySize(originalDimensions.width, originalDimensions.height);
+    const displaySize = calculateDisplaySize(
+      originalDimensions.width,
+      originalDimensions.height,
+    );
 
     // PptxGenJS uses inches as unit, so need to convert pixels to inches
     const dpi = 96;
     const widthInches = displaySize.width / dpi;
     const heightInches = displaySize.height / dpi;
     // PptxGenJS uses base64 as data format, cannot use imageBuffer directly
-    const imageData = `data:image/${getImageExtension(src)};base64,${imageBuffer.toString('base64')}`;
+    const imageData = `data:image/${getImageExtension(src)};base64,${imageBuffer.toString("base64")}`;
 
     slide.addImage({
       data: imageData,
       x: 0.5,
       y: 0.5,
       w: widthInches,
-      h: heightInches
+      h: heightInches,
     });
 
     return true;
@@ -109,15 +121,15 @@ async function processImageFromText(text: string, slide: PptxGenJS.Slide): Promi
     const errorSegments = [
       createRichText(`processImageFromText error: ${alt || src}`, {
         size: slideStyles.error.fontSize,
-        color: slideStyles.error.color
-      })
+        color: slideStyles.error.color,
+      }),
     ];
     slide.addText(errorSegments, {
       x: 0.5,
       y: 0.5,
       w: 9,
       h: 0.5,
-      ...slideStyles.error
+      ...slideStyles.error,
     });
 
     return false;
@@ -126,28 +138,35 @@ async function processImageFromText(text: string, slide: PptxGenJS.Slide): Promi
 
 function parseInline(
   content: string,
-  baseOptions: { fontSize?: number; color?: string } = {}
+  baseOptions: { fontSize?: number; color?: string } = {},
 ): any[] {
   const segments: any[] = [];
   const regex = /(\*\*.+?\*\*|\*.+?\*|\[.+?\]\(.+?\)|[^*[\]]+)/g;
-  let match;
-  while ((match = regex.exec(content)) !== null) {
+  for (
+    let match = regex.exec(content);
+    match !== null;
+    match = regex.exec(content)
+  ) {
     const part = match[1];
-    if (part.startsWith('**') && part.endsWith('**')) {
+    if (part.startsWith("**") && part.endsWith("**")) {
       segments.push(
         createRichText(part.slice(2, -2), {
           ...baseOptions,
-          bold: true
-        })
+          bold: true,
+        }),
       );
-    } else if (part.startsWith('*') && part.endsWith('*')) {
+    } else if (part.startsWith("*") && part.endsWith("*")) {
       segments.push(
         createRichText(part.slice(1, -1), {
           ...baseOptions,
-          italic: true
-        })
+          italic: true,
+        }),
       );
-    } else if (part.startsWith('[') && part.includes('](') && part.endsWith(')')) {
+    } else if (
+      part.startsWith("[") &&
+      part.includes("](") &&
+      part.endsWith(")")
+    ) {
       segments.push(createRichText(part, baseOptions));
     } else if (part.trim()) {
       segments.push(createRichText(part, baseOptions));
@@ -159,25 +178,25 @@ function parseInline(
 
 async function parseTableTokens(
   tokens: any[],
-  startIndex: number
+  startIndex: number,
 ): Promise<{ tableData: any[][]; nextIndex: number }> {
   const tableData: any[][] = [];
   let i = startIndex + 1;
 
-  while (i < tokens.length && tokens[i].type !== 'table_close') {
-    if (tokens[i].type === 'tr_open') {
+  while (i < tokens.length && tokens[i].type !== "table_close") {
+    if (tokens[i].type === "tr_open") {
       const row: any[] = [];
       i++;
-      while (i < tokens.length && tokens[i].type !== 'tr_close') {
-        if (tokens[i].type === 'td_open' || tokens[i].type === 'th_open') {
+      while (i < tokens.length && tokens[i].type !== "tr_close") {
+        if (tokens[i].type === "td_open" || tokens[i].type === "th_open") {
           i++;
-          let cellText = '';
+          let cellText = "";
           while (
             i < tokens.length &&
-            tokens[i].type !== 'td_close' &&
-            tokens[i].type !== 'th_close'
+            tokens[i].type !== "td_close" &&
+            tokens[i].type !== "th_close"
           ) {
-            if (tokens[i].type === 'inline') {
+            if (tokens[i].type === "inline") {
               cellText += tokens[i].content;
             }
             i++;
@@ -188,27 +207,27 @@ async function parseTableTokens(
           if (cellTextTrimmed) {
             const cellSegments = parseInline(cellTextTrimmed, {
               fontSize: slideStyles.tableCell.fontSize,
-              color: slideStyles.tableCell.color
+              color: slideStyles.tableCell.color,
             });
 
             const cellObject = {
-              text: cellSegments.map((seg) => seg.text).join(''),
+              text: cellSegments.map((seg) => seg.text).join(""),
               options: {
                 fontSize: slideStyles.tableCell.fontSize,
                 color: slideStyles.tableCell.color,
                 bold: cellSegments.some((seg) => seg.options?.bold),
-                italic: cellSegments.some((seg) => seg.options?.italic)
-              }
+                italic: cellSegments.some((seg) => seg.options?.italic),
+              },
             };
             row.push(cellObject);
           } else {
             // if cell is empty, push empty object to row
             row.push({
-              text: '',
+              text: "",
               options: {
                 fontSize: slideStyles.tableCell.fontSize,
-                color: slideStyles.tableCell.color
-              }
+                color: slideStyles.tableCell.color,
+              },
             });
           }
           i++;
@@ -229,15 +248,15 @@ async function parseTableTokens(
 async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
   const md = new MarkdownIt();
   const tokens = md.parse(markdown, {});
-  const pptx = new PptxGenJS();
+  const pptx = new PptxPresentation();
 
-  let currentSlide: PptxGenJS.Slide | null = null;
+  let currentSlide: PptxSlide | null = null;
   let yPosition = 0.5;
 
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
 
-    if (token.type === 'heading_open') {
+    if (token.type === "heading_open") {
       // if current slide exists and yPosition is greater than 1, set current slide to null and yPosition to 0.5
       if (currentSlide && yPosition > 1) {
         currentSlide = null;
@@ -247,21 +266,21 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
       const level = Number(token.tag.slice(1));
       const inlineToken = tokens[i + 1];
 
-      if (inlineToken?.type === 'inline' && inlineToken.children) {
+      if (inlineToken?.type === "inline" && inlineToken.children) {
         const childTokens = inlineToken.children;
-        let titleText = '';
+        let titleText = "";
 
         for (const child of childTokens) {
-          if (child.type === 'text') {
+          if (child.type === "text") {
             titleText += child.content;
-          } else if (child.type === 'strong_open') {
+          } else if (child.type === "strong_open") {
             const next = childTokens[childTokens.indexOf(child) + 1];
-            if (next?.type === 'text') {
+            if (next?.type === "text") {
               titleText += `**${next.content}**`;
             }
-          } else if (child.type === 'em_open') {
+          } else if (child.type === "em_open") {
             const next = childTokens[childTokens.indexOf(child) + 1];
-            if (next?.type === 'text') {
+            if (next?.type === "text") {
               titleText += `*${next.content}*`;
             }
           }
@@ -272,7 +291,7 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
         if (level === 1) {
           const titleSegments = parseInline(titleText, {
             fontSize: slideStyles.title.fontSize,
-            color: slideStyles.title.color
+            color: slideStyles.title.color,
           });
 
           currentSlide.addText(titleSegments, {
@@ -280,19 +299,19 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
             y: 2,
             w: 8,
             h: 2,
-            align: 'center'
+            align: "center",
           });
         } else {
           const titleSegments = parseInline(titleText, {
             fontSize: slideStyles.heading.fontSize,
-            color: slideStyles.heading.color
+            color: slideStyles.heading.color,
           });
 
           currentSlide.addText(titleSegments, {
             x: 0.5,
             y: yPosition,
             w: 9,
-            h: 1
+            h: 1,
           });
           yPosition += 1.2;
         }
@@ -302,30 +321,30 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
       continue;
     }
 
-    if (token.type === 'fence') {
+    if (token.type === "fence") {
       // if there is no current slide, add a new slide and set yPosition to 0.5
       if (!currentSlide) {
         currentSlide = pptx.addSlide();
         yPosition = 0.5;
       }
 
-      const codeLines = token.content.split('\n');
+      const codeLines = token.content.split("\n");
       for (const line of codeLines) {
         if (line.trim()) {
           currentSlide.addText(
             [
               createRichText(line, {
                 size: slideStyles.code.fontSize,
-                color: slideStyles.code.color
-              })
+                color: slideStyles.code.color,
+              }),
             ],
             {
               x: 0.5,
               y: yPosition,
               w: 9,
               h: 0.5,
-              ...slideStyles.code
-            }
+              ...slideStyles.code,
+            },
           );
           yPosition += 0.6;
         }
@@ -334,39 +353,39 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
       continue;
     }
 
-    if (token.type === 'paragraph_open') {
+    if (token.type === "paragraph_open") {
       if (!currentSlide) {
         currentSlide = pptx.addSlide();
         yPosition = 0.5;
       }
 
       const inlineToken = tokens[i + 1];
-      if (inlineToken?.type === 'inline' && inlineToken.children) {
+      if (inlineToken?.type === "inline" && inlineToken.children) {
         const childTokens = inlineToken.children;
-        let paragraphText = '';
+        let paragraphText = "";
         const hasImages: string[] = [];
 
         for (let j = 0; j < childTokens.length; j++) {
           const child = childTokens[j];
 
-          if (child.type === 'text') {
+          if (child.type === "text") {
             paragraphText += child.content;
-          } else if (child.type === 'strong_open') {
+          } else if (child.type === "strong_open") {
             const next = childTokens[j + 1];
-            if (next?.type === 'text') {
+            if (next?.type === "text") {
               paragraphText += `**${next.content}**`;
               j++;
             }
-          } else if (child.type === 'em_open') {
+          } else if (child.type === "em_open") {
             const next = childTokens[j + 1];
-            if (next?.type === 'text') {
+            if (next?.type === "text") {
               paragraphText += `*${next.content}*`;
               j++;
             }
             // in PPTX, images will be treated as paragraph content, not inline content
-          } else if (child.type === 'image') {
-            const alt = child.attrGet('alt') || '';
-            const src = child.attrGet('src');
+          } else if (child.type === "image") {
+            const alt = child.attrGet("alt") || "";
+            const src = child.attrGet("src");
             if (src) {
               hasImages.push(`![${alt}](${src})`);
             }
@@ -376,14 +395,14 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
         if (paragraphText.trim()) {
           const textSegments = parseInline(paragraphText, {
             fontSize: slideStyles.body.fontSize,
-            color: slideStyles.body.color
+            color: slideStyles.body.color,
           });
 
           currentSlide.addText(textSegments, {
             x: 0.5,
             y: yPosition,
             w: 9,
-            h: 0.8
+            h: 0.8,
           });
           yPosition += 1;
         }
@@ -399,7 +418,7 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
       continue;
     }
 
-    if (token.type === 'table_open') {
+    if (token.type === "table_open") {
       if (!currentSlide) {
         currentSlide = pptx.addSlide();
         yPosition = 0.5;
@@ -412,7 +431,7 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
           y: yPosition,
           w: 9,
           h: 5,
-          ...slideStyles.table
+          ...slideStyles.table,
         });
         yPosition += 5.5;
       }
@@ -428,33 +447,35 @@ async function parseMarkdownToPptx(markdown: string): Promise<Buffer> {
 
   if (!currentSlide) {
     const slide = pptx.addSlide();
-    slide.addText('empty content', {
+    slide.addText("empty content", {
       x: 1,
       y: 2,
       w: 8,
       h: 2,
       ...slideStyles.title,
-      align: 'center'
+      align: "center",
     });
   }
 
-  const pptxBuffer = await pptx.write({ outputType: 'nodebuffer' });
-  return Buffer.from(pptxBuffer as ArrayBuffer);
+  return pptx.toBuffer();
 }
 
 export async function pptxTool(
   input: z.infer<typeof InputType>,
-  ctx?: Parameters<typeof uploadFile>[1]
+  ctx?: Parameters<typeof uploadFile>[1],
 ): Promise<z.infer<typeof OutputType>> {
   const { markdown, filename } = input;
   const pptxBuffer = await parseMarkdownToPptx(markdown);
   const finalFilename = filename ? `${filename}.pptx` : `markdown-to-pptx.pptx`;
-  const result = await uploadFile({
-    buffer: pptxBuffer,
-    defaultFilename: finalFilename
-  }, ctx);
+  const result = await uploadFile(
+    {
+      buffer: pptxBuffer,
+      defaultFilename: finalFilename,
+    },
+    ctx,
+  );
   if (!result.accessUrl) {
-    return Promise.reject('Upload failed: No access URL in result');
+    return Promise.reject("Upload failed: No access URL in result");
   }
 
   return { url: result.accessUrl };
