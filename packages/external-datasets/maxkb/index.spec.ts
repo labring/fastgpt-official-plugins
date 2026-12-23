@@ -111,8 +111,18 @@ describe("maxkb external dataset plugin", () => {
       kind: "chunks",
       documentId: "doc-1",
       chunks: [
-        { id: "p-1", title: "Install", content: "Deploy MaxKB.", chunkIndex: 0 },
-        { id: "p-2", title: "Config", content: "Configure env.", chunkIndex: 1 },
+        {
+          id: "p-1",
+          title: "Install",
+          content: "Deploy MaxKB.",
+          chunkIndex: 0,
+        },
+        {
+          id: "p-2",
+          title: "Config",
+          content: "Configure env.",
+          chunkIndex: 1,
+        },
       ],
       total: 2,
       page: 1,
@@ -126,7 +136,9 @@ describe("maxkb external dataset plugin", () => {
     });
     await expect(
       getMaxKBDocument({ documentId: "doc-1" }, chatSecrets, "mk-1"),
-    ).rejects.toThrow("chat- API keys do not support full document paragraph reading");
+    ).rejects.toThrow(
+      "chat- API keys do not support full document paragraph reading",
+    );
   });
 
   it("supports MaxKB v3 chat- user API key via knowledge_mcp and /chat/api/v3/knowledge/{id}/retrieve", async () => {

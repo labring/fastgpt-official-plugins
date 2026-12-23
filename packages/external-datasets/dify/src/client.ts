@@ -237,7 +237,9 @@ export async function getDifyDocument(
         ...(seg.id ? { id: seg.id } : {}),
         content,
         chunkIndex: typeof seg.position === "number" ? seg.position : idx,
-        ...(seg.keywords?.length ? { metadata: { keywords: seg.keywords } } : {}),
+        ...(seg.keywords?.length
+          ? { metadata: { keywords: seg.keywords } }
+          : {}),
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);

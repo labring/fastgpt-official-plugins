@@ -258,7 +258,9 @@ export async function getRagFlowDocument(
 
   const total = typeof data?.total === "number" ? data.total : undefined;
   const hasMore =
-    total !== undefined ? page * pageSize < total : rawChunks.length >= pageSize;
+    total !== undefined
+      ? page * pageSize < total
+      : rawChunks.length >= pageSize;
 
   return {
     kind: "chunks",
