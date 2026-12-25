@@ -1,16 +1,16 @@
-import { cheerioToHtml } from './streamToMarkdown';
-import { html2md } from './htmlToMarkdown/utils';
+import { html2md } from "./htmlToMarkdown/utils";
+import { cheerioToHtml } from "./streamToMarkdown";
 
 export async function streamToMarkdown({
   response,
   url,
-  selector
+  selector,
 }: {
   response: string;
   url: string;
   selector?: string;
 }) {
-  const cheerio = await import('cheerio');
+  const cheerio = await import("cheerio/slim");
   const $ = cheerio.load(response);
   const { title, html } = cheerioToHtml({ fetchUrl: url, $, selector });
   return { title, content: html2md(html) };

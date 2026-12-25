@@ -1,13 +1,77 @@
-import { isIPv6 } from "net";
+import { isIPv6 } from "node:net";
+import * as cheerio from "cheerio/slim";
 import { z } from "zod";
-import axios from "axios";
 import { serviceRequestMaxContentLength } from "../utils/constants";
-import { streamToMarkdown } from "../utils/worker/function";
-import * as cheerio from "cheerio";
-import { cheerioToHtml } from "../utils/worker/streamToMarkdown";
-import { html2md } from "../utils/worker/htmlToMarkdown/utils";
-import { workerExists } from "../utils/worker/utils";
 import { env } from "../utils/env";
+import { streamToMarkdown } from "../utils/worker/function";
+import { html2md } from "../utils/worker/htmlToMarkdown/utils";
+import { cheerioToHtml } from "../utils/worker/streamToMarkdown";
+import { workerExists } from "../utils/worker/utils";
+
+async function fetchHtmlText(url: string): Promise<string> {
+  const response = await fetch(url, {
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Request failed with status ${response.status} ${response.statusText}`.trim(),
+    );
+  }
+
+  const contentLengthHeader = response.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declaredLength = Number(contentLengthHeader);
+    if (
+      Number.isFinite(declaredLength) &&
+      declaredLength > serviceRequestMaxContentLength
+    ) {
+      return Promise.reject(
+        `Content size exceeds ${serviceRequestMaxContentLength} limit`,
+      );
+    }
+  }
+
+  if (!response.body) {
+    return "";
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > serviceRequestMaxContentLength) {
+        await reader.cancel().catch(() => {});
+        return Promise.reject(
+          `Content size exceeds ${serviceRequestMaxContentLength} limit`,
+        );
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const merged = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  const text = new TextDecoder("utf-8").decode(merged);
+  if (text.length > serviceRequestMaxContentLength) {
+    return Promise.reject(
+      `Content size exceeds ${serviceRequestMaxContentLength} limit`,
+    );
+  }
+  return text;
+}
 
 export const isInternalAddress = (url: string): boolean => {
   const SERVICE_LOCAL_PORT = `${env.PORT}`;
@@ -97,21 +161,10 @@ export const urlsFetchV2 = async ({
     };
   }
 
-  const fetchRes = await axios.get(url, {
-    timeout: 30000,
-    maxContentLength: serviceRequestMaxContentLength,
-    maxBodyLength: serviceRequestMaxContentLength,
-    responseType: "text",
-  });
-
-  if (fetchRes.data && fetchRes.data.length > serviceRequestMaxContentLength) {
-    return Promise.reject(
-      `Content size exceeds ${serviceRequestMaxContentLength} limit`,
-    );
-  }
+  const htmlText = await fetchHtmlText(url);
 
   return await streamToMarkdown({
-    response: fetchRes.data,
+    response: htmlText,
     url,
     selector,
   });
@@ -134,20 +187,9 @@ export const urlsFetchV1 = async ({
       content: "Cannot fetch internal url",
     };
   }
-  const fetchRes = await axios.get(url, {
-    timeout: 30000,
-    maxContentLength: serviceRequestMaxContentLength,
-    maxBodyLength: serviceRequestMaxContentLength,
-    responseType: "text",
-  });
+  const htmlText = await fetchHtmlText(url);
 
-  if (fetchRes.data && fetchRes.data.length > serviceRequestMaxContentLength) {
-    return Promise.reject(
-      `Content size exceeds ${serviceRequestMaxContentLength} limit`,
-    );
-  }
-
-  const $ = cheerio.load(fetchRes.data);
+  const $ = cheerio.load(htmlText);
   const { title, html } = cheerioToHtml({
     fetchUrl: url,
     $: $,
