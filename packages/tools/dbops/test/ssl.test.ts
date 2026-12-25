@@ -311,6 +311,29 @@ describe("dbops connection configuration", () => {
       expect.objectContaining({ url: "https://clickhouse.example.com:8123" }),
     );
   });
+
+  it("accepts array and object query results in child outputSchema", async () => {
+    for (const childId of [
+      "clickhouse",
+      "mysql",
+      "oracle",
+      "postgresql",
+      "sqlserver",
+    ] as const) {
+      const handler = dbopsToolSet.getToolHandler(childId);
+      expect(handler).toBeDefined();
+      await expect(
+        handler?.outputSchema.parseAsync({ result: [{ answer: 42 }] }),
+      ).resolves.toEqual({ result: [{ answer: 42 }] });
+      await expect(
+        handler?.outputSchema.parseAsync({
+          result: { rows: [{ answer: 42 }], metaData: [] },
+        }),
+      ).resolves.toEqual({
+        result: { rows: [{ answer: 42 }], metaData: [] },
+      });
+    }
+  });
 });
 
 function baseInput() {
