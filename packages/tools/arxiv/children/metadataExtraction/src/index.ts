@@ -1,38 +1,37 @@
-import { z } from 'zod';
-import fetch from 'node-fetch';
-import { parseStringPromise } from 'xml2js';
+import { parseStringPromise } from "xml2js";
+import { z } from "zod";
 
 export const InputType = z.object({
-  arxivId: z.string()
+  arxivId: z.string(),
 });
 
 export const OutputType = z.object({
   metadata: z
     .object({
-      arxivId: z.string().default(''),
-      title: z.string().default(''),
+      arxivId: z.string().default(""),
+      title: z.string().default(""),
       authors: z.array(z.string()).default([]),
-      abstract: z.string().default(''),
+      abstract: z.string().default(""),
       categories: z.array(z.string()).default([]),
-      primaryCategory: z.string().default(''),
-      published: z.string().default(''),
-      updated: z.string().default(''),
-      version: z.string().default(''),
-      doi: z.string().default(''),
-      journalRef: z.string().default(''),
-      comments: z.string().default(''),
+      primaryCategory: z.string().default(""),
+      published: z.string().default(""),
+      updated: z.string().default(""),
+      version: z.string().default(""),
+      doi: z.string().default(""),
+      journalRef: z.string().default(""),
+      comments: z.string().default(""),
       links: z.object({
-        abstract: z.string().default(''),
-        pdf: z.string().default(''),
-        source: z.string().default('')
+        abstract: z.string().default(""),
+        pdf: z.string().default(""),
+        source: z.string().default(""),
       }),
       downloadUrls: z.object({
-        pdf: z.string().default(''),
-        source: z.string().default(''),
-        other: z.array(z.string()).default([])
-      })
+        pdf: z.string().default(""),
+        source: z.string().default(""),
+        other: z.array(z.string()).default([]),
+      }),
     })
-    .nullable()
+    .nullable(),
 });
 
 type ArxivEntry = {
@@ -45,50 +44,54 @@ type ArxivEntry = {
   id?: string;
   published?: string;
   updated?: string;
-  'arxiv:primary_category'?: { $: { term: string } };
+  "arxiv:primary_category"?: { $: { term: string } };
   category?: { $: { term: string } } | { $: { term: string } }[];
-  'arxiv:doi'?: { $: { href: string } };
-  'arxiv:journal_ref'?: string;
-  'arxiv:comment'?: string;
+  "arxiv:doi"?: { $: { href: string } };
+  "arxiv:journal_ref"?: string;
+  "arxiv:comment"?: string;
 };
 
-const getAuthors = (author: ArxivEntry['author']): string[] => {
+const getAuthors = (author: ArxivEntry["author"]): string[] => {
   if (!author) return [];
   return Array.isArray(author) ? author.map((a) => a.name) : [author.name];
 };
 
-const getCategories = (category: ArxivEntry['category']): string[] => {
+const getCategories = (category: ArxivEntry["category"]): string[] => {
   if (!category) return [];
-  return Array.isArray(category) ? category.map((c) => c.$.term) : [category.$.term];
+  return Array.isArray(category)
+    ? category.map((c) => c.$.term)
+    : [category.$.term];
 };
 
-const getPrimaryCategory = (primaryCategory: ArxivEntry['arxiv:primary_category']): string => {
-  return primaryCategory?.$.term || '';
+const getPrimaryCategory = (
+  primaryCategory: ArxivEntry["arxiv:primary_category"],
+): string => {
+  return primaryCategory?.$.term || "";
 };
 
 const extractArxivId = (id?: string): string => {
-  if (!id) return '';
+  if (!id) return "";
   const match = id.match(/(\d{4}\.\d{4,5}(v\d+)?|\w+-\w+\/\d{7}(v\d+)?)/);
-  return match ? match[0] : '';
+  return match ? match[0] : "";
 };
 
 const extractVersion = (id?: string): string => {
-  if (!id) return '';
+  if (!id) return "";
   const match = id.match(/v(\d+)/);
-  return match ? match[1] : '1';
+  return match ? match[1] : "1";
 };
 
-const getLinks = (link: ArxivEntry['link'], id?: string) => {
+const getLinks = (link: ArxivEntry["link"], id?: string) => {
   const links = {
-    abstract: '',
-    pdf: '',
-    source: ''
+    abstract: "",
+    pdf: "",
+    source: "",
   };
 
   const downloadUrls = {
-    pdf: '',
-    source: '',
-    other: [] as string[]
+    pdf: "",
+    source: "",
+    other: [] as string[],
   };
 
   if (!link) {
@@ -110,18 +113,18 @@ const getLinks = (link: ArxivEntry['link'], id?: string) => {
     const rel = l.$.rel;
     const title = l.$.title;
 
-    if (type === 'text/html' || href.includes('/abs/')) {
+    if (type === "text/html" || href.includes("/abs/")) {
       links.abstract = href;
-    } else if (type === 'application/pdf' || href.includes('.pdf')) {
+    } else if (type === "application/pdf" || href.includes(".pdf")) {
       links.pdf = href;
       downloadUrls.pdf = href;
-    } else if (rel === 'related' && title === 'pdf') {
+    } else if (rel === "related" && title === "pdf") {
       links.pdf = href;
       downloadUrls.pdf = href;
-    } else if (href.includes('/src/') || title === 'Other formats') {
+    } else if (href.includes("/src/") || title === "Other formats") {
       links.source = href;
       downloadUrls.source = href;
-    } else if (href.includes('arxiv.org')) {
+    } else if (href.includes("arxiv.org")) {
       downloadUrls.other.push(href);
     }
   }
@@ -139,22 +142,29 @@ const getLinks = (link: ArxivEntry['link'], id?: string) => {
 };
 
 const cleanText = (text?: string): string => {
-  if (!text) return '';
-  return text.trim().replace(/\s+/g, ' ').replace(/\n+/g, ' ').replace(/\r/g, '').trim();
+  if (!text) return "";
+  return text
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/\n+/g, " ")
+    .replace(/\r/g, "")
+    .trim();
 };
 
-const extractDoi = (doiInfo: ArxivEntry['arxiv:doi']): string => {
-  if (!doiInfo) return '';
-  return doiInfo.$.href.replace(/^https?:\/\/dx\.doi\.org\//, '') || '';
+const extractDoi = (doiInfo: ArxivEntry["arxiv:doi"]): string => {
+  if (!doiInfo) return "";
+  return doiInfo.$.href.replace(/^https?:\/\/dx\.doi\.org\//, "") || "";
 };
 
-export async function tool(props: z.infer<typeof InputType>): Promise<z.infer<typeof OutputType>> {
+export async function tool(
+  props: z.infer<typeof InputType>,
+): Promise<z.infer<typeof OutputType>> {
   const { arxivId } = props;
 
   // 支持多种 ArXiv ID 格式
   const cleanId = arxivId.replace(
     /^(arXiv:|http:\/\/arxiv\.org\/abs\/|https:\/\/arxiv\.org\/abs\/)/,
-    ''
+    "",
   );
 
   const url = `http://export.arxiv.org/api/query?id_list=${encodeURIComponent(cleanId)}`;
@@ -182,15 +192,15 @@ export async function tool(props: z.infer<typeof InputType>): Promise<z.infer<ty
     authors: getAuthors(entry.author),
     abstract: cleanText(entry.summary),
     categories: getCategories(entry.category),
-    primaryCategory: getPrimaryCategory(entry['arxiv:primary_category']),
-    published: entry.published ?? '',
-    updated: entry.updated ?? '',
+    primaryCategory: getPrimaryCategory(entry["arxiv:primary_category"]),
+    published: entry.published ?? "",
+    updated: entry.updated ?? "",
     version: extractVersion(entry.id),
-    doi: extractDoi(entry['arxiv:doi']),
-    journalRef: cleanText(entry['arxiv:journal_ref']),
-    comments: cleanText(entry['arxiv:comment']),
+    doi: extractDoi(entry["arxiv:doi"]),
+    journalRef: cleanText(entry["arxiv:journal_ref"]),
+    comments: cleanText(entry["arxiv:comment"]),
     links,
-    downloadUrls
+    downloadUrls,
   };
 
   return { metadata };

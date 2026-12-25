@@ -92,6 +92,18 @@ const secretSchema = z.object({
       isSecret: false,
     }),
 });
+const sqlDbOutputSchema = defineOutputSchema({
+  result: {
+    type: z.union([
+      z.array(z.unknown()),
+      z.record(z.string(), z.unknown()),
+      z.string(),
+    ]),
+    title: { en: "Result", "zh-CN": "结果" },
+    description: { en: "Execution result.", "zh-CN": "执行结果。" },
+  },
+});
+
 const clickhouseInputSchema = defineInputSchema({
   sql: {
     type: z.string(),
@@ -103,16 +115,9 @@ const clickhouseInputSchema = defineInputSchema({
     isToolParam: true,
   },
 });
-const clickhouseOutputSchema = defineOutputSchema({
-  result: {
-    type: z.string(),
-    title: { en: "Result", "zh-CN": "结果" },
-    description: { en: "Execution result.", "zh-CN": "执行结果。" },
-  },
-});
 const clickhouseHandler = createToolHandler({
   inputSchema: clickhouseInputSchema,
-  outputSchema: clickhouseOutputSchema,
+  outputSchema: sqlDbOutputSchema,
   secretSchema,
   handler: async (input, ctx) => {
     const inputWithSecrets = { ...input, ...ctx.secrets };
@@ -142,16 +147,9 @@ const mysqlInputSchema = defineInputSchema({
     isToolParam: true,
   },
 });
-const mysqlOutputSchema = defineOutputSchema({
-  result: {
-    type: z.string(),
-    title: { en: "Result", "zh-CN": "结果" },
-    description: { en: "Execution result.", "zh-CN": "执行结果。" },
-  },
-});
 const mysqlHandler = createToolHandler({
   inputSchema: mysqlInputSchema,
-  outputSchema: mysqlOutputSchema,
+  outputSchema: sqlDbOutputSchema,
   secretSchema,
   handler: async (input, ctx) => {
     const parsedInput = await mysqlInputType.parseAsync({
@@ -174,13 +172,6 @@ const oracleInputSchema = defineInputSchema({
     isToolParam: true,
   },
 });
-const oracleOutputSchema = defineOutputSchema({
-  result: {
-    type: z.string(),
-    title: { en: "Result", "zh-CN": "结果" },
-    description: { en: "Execution result.", "zh-CN": "执行结果。" },
-  },
-});
 const oracleConnectionPartsSchema = secretSchema.pick({
   database: true,
   host: true,
@@ -188,7 +179,7 @@ const oracleConnectionPartsSchema = secretSchema.pick({
 });
 const oracleHandler = createToolHandler({
   inputSchema: oracleInputSchema,
-  outputSchema: oracleOutputSchema,
+  outputSchema: sqlDbOutputSchema,
   secretSchema,
   handler: async (input, ctx) => {
     const { database, host, port } =
@@ -214,16 +205,9 @@ const postgresqlInputSchema = defineInputSchema({
     isToolParam: true,
   },
 });
-const postgresqlOutputSchema = defineOutputSchema({
-  result: {
-    type: z.string(),
-    title: { en: "Result", "zh-CN": "结果" },
-    description: { en: "Execution result.", "zh-CN": "执行结果。" },
-  },
-});
 const postgresqlHandler = createToolHandler({
   inputSchema: postgresqlInputSchema,
-  outputSchema: postgresqlOutputSchema,
+  outputSchema: sqlDbOutputSchema,
   secretSchema,
   handler: async (input, ctx) => {
     const parsedInput = await postgresqlInputType.parseAsync({
@@ -246,16 +230,9 @@ const sqlserverInputSchema = defineInputSchema({
     isToolParam: true,
   },
 });
-const sqlserverOutputSchema = defineOutputSchema({
-  result: {
-    type: z.string(),
-    title: { en: "Result", "zh-CN": "结果" },
-    description: { en: "Execution result.", "zh-CN": "执行结果。" },
-  },
-});
 const sqlserverHandler = createToolHandler({
   inputSchema: sqlserverInputSchema,
-  outputSchema: sqlserverOutputSchema,
+  outputSchema: sqlDbOutputSchema,
   secretSchema,
   handler: async (input, ctx) => {
     const parsedInput = await sqlserverInputType.parseAsync({

@@ -1,5 +1,10 @@
-import postgres from "postgres";
+import type { Duplex } from "node:stream";
+import { Client } from "pg";
 import type { PostgreSQLInputType, SQLDbOutputType } from "../../../types";
+import {
+  CloudflareSocket,
+  isCloudflareWorkerRuntime,
+} from "./cloudflare-socket";
 
 export async function main({
   host,
@@ -8,23 +13,28 @@ export async function main({
   password,
   database,
   sql: _sql,
-  maxConnections,
   connectionTimeout,
   ssl,
 }: PostgreSQLInputType): Promise<SQLDbOutputType> {
+  const client = new Client({
+    host,
+    port,
+    database,
+    user: username,
+    password,
+    connectionTimeoutMillis: connectionTimeout,
+    ssl,
+    ...(isCloudflareWorkerRuntime()
+      ? { stream: () => new CloudflareSocket(ssl) as unknown as Duplex }
+      : {}),
+  });
+
   try {
-    const sql = postgres({
-      host,
-      port,
-      db: database,
-      user: username,
-      pass: password,
-      max: maxConnections,
-      connect_timeout: connectionTimeout,
-      ssl,
-    });
-    const result = await sql.unsafe(_sql);
-    await sql.end();
+    await client.connect();
+    const queryResult = await client.query(_sql);
+    const result = Array.isArray(queryResult)
+      ? queryResult.map((item) => item.rows)
+      : queryResult.rows;
     return { result };
   } catch (error: unknown) {
     if (error instanceof Error) {
@@ -35,5 +45,7 @@ export async function main({
     return Promise.reject(
       Error("PostgreSQL SQL execution error: An unknown error occurred"),
     );
+  } finally {
+    await client.end().catch(() => {});
   }
 }

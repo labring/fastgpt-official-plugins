@@ -1,4 +1,4 @@
-import type { Client, ConnectConfig } from "ssh2";
+import { Client, type ConnectConfig } from "ssh2";
 import { z } from "zod";
 
 const DEFAULT_PORT = 22;
@@ -126,6 +126,15 @@ function createConnectConfig(input: SshCommandInput): ConnectConfig {
     readyTimeout: input.connectionTimeout,
     keepaliveInterval: 10000,
     keepaliveCountMax: 3,
+    algorithms: {
+      cipher: [
+        "aes128-gcm@openssh.com",
+        "aes256-gcm@openssh.com",
+        "aes128-ctr",
+        "aes192-ctr",
+        "aes256-ctr",
+      ],
+    },
   };
 
   if (input.password) {
@@ -145,8 +154,6 @@ async function executeSshCommand(
   input: SshCommandInput,
   command: string,
 ): Promise<Omit<SshCommandOutput, "durationMs">> {
-  const { Client } = await loadSsh2();
-
   return new Promise((resolve, reject) => {
     const client = new Client();
     let settled = false;
@@ -229,8 +236,4 @@ async function executeSshCommand(
       })
       .connect(createConnectConfig(input));
   });
-}
-
-function loadSsh2(): Promise<{ Client: typeof Client }> {
-  return new Function("specifier", "return import(specifier)")("ssh2");
 }
