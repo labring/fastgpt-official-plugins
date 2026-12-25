@@ -1,0 +1,23 @@
+{
+  "name": "fastgpt-external-dataset-maxkb",
+  "version": "1.0.0",
+  "description": "MaxKB external read-only knowledge base adapter",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "npx @fastgpt-plugin/cli build --minify",
+    "build:dev": "npx @fastgpt-plugin/cli build",
+    "check": "npx @fastgpt-plugin/cli check --entry . --output ./dist",
+    "pack": "npx @fastgpt-plugin/cli pack",
+    "test": "vitest run",
+    "type-check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@fastgpt-plugin/cli": "catalog:",
+    "@fastgpt-plugin/sdk-factory": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
+  },
+  "private": true
+}
