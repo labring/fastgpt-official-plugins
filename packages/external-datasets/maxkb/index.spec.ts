@@ -147,10 +147,12 @@ describe("maxkb external dataset plugin", () => {
       apiKey: "chat-test-key",
     });
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(async (url: string) => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (url: string, init?: RequestInit) => {
         if (url.endsWith("/chat/api/v3/knowledge_mcp")) {
+          const headers = init?.headers as Record<string, string> | undefined;
+          expect(headers?.Accept).toBe("application/json, text/event-stream");
           return new Response(
             JSON.stringify({
               jsonrpc: "2.0",
@@ -186,8 +188,8 @@ describe("maxkb external dataset plugin", () => {
           }),
           { status: 200 },
         );
-      }),
-    );
+      });
+    vi.stubGlobal("fetch", fetchMock);
 
     expect((await validateMaxKB(chatSecrets)).ok).toBe(true);
     const listed = await listMaxKBDatasets({}, chatSecrets);
@@ -242,5 +244,49 @@ describe("maxkb external dataset plugin", () => {
     await expect(listMaxKBDatasets({}, chatSecrets)).rejects.toThrow(
       "Invalid chat API key",
     );
+  });
+
+  it("parses text/event-stream SSE responses from MaxKB v3 knowledge_mcp", async () => {
+    const chatSecrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "chat-sse-key",
+    });
+
+    const sseBody = [
+      "event: message",
+      `data: ${JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          structuredContent: {
+            knowledge: [
+              {
+                knowledge_id: "kb-sse",
+                name: "SSE KB",
+                desc: "Returned over SSE",
+              },
+            ],
+          },
+        },
+      })}`,
+      "",
+      "",
+    ].join("\n");
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockImplementation(
+        async () =>
+          new Response(sseBody, {
+            status: 200,
+            headers: { "content-type": "text/event-stream; charset=utf-8" },
+          }),
+      ),
+    );
+
+    const listed = await listMaxKBDatasets({}, chatSecrets);
+    expect(listed.datasets).toEqual([
+      { id: "kb-sse", name: "SSE KB", description: "Returned over SSE" },
+    ]);
   });
 });

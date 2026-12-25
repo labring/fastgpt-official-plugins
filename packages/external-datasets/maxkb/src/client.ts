@@ -87,6 +87,30 @@ async function requestMaxKBRaw<T>(
     );
   }
 
+  const contentType = response.headers.get("content-type") ?? "";
+  if (contentType.includes("text/event-stream")) {
+    const rawText = await response.text();
+    const dataPayloads = rawText
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trim())
+      .filter((line) => line.length > 0 && line !== "[DONE]");
+    const lastJsonPayload = [...dataPayloads].reverse().find((payload) => {
+      try {
+        JSON.parse(payload);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    if (!lastJsonPayload) {
+      throw new Error(
+        `MaxKB SSE response contained no JSON payload: ${rawText.slice(0, 300)}`,
+      );
+    }
+    return JSON.parse(lastJsonPayload) as T;
+  }
+
   return (await response.json()) as T;
 }
 
@@ -131,6 +155,10 @@ async function listMaxKBViaV3ChatKey(
     error?: { code?: number; message?: string };
   }>(secrets, "/chat/api/v3/knowledge_mcp", {
     method: "POST",
+    headers: {
+      // MaxKB v3.0.0 Streamable HTTP MCP 端点要求显式声明同时接受 JSON 与 SSE，否则返回 HTTP 406
+      Accept: "application/json, text/event-stream",
+    },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
