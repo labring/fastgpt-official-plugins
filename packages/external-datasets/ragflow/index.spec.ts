@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  downloadRagFlowDocument,
+  getRagFlowChunk,
   getRagFlowDocument,
   listRagFlowDatasets,
   searchRagFlowDataset,
@@ -150,5 +152,154 @@ describe("ragflow external dataset plugin", () => {
       pageSize: 20,
       hasMore: true,
     });
+  });
+
+  it("fetches single chunk via direct route and falls back to ?id= filter on 404", async () => {
+    const directFetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          code: 0,
+          data: {
+            chunk: {
+              id: "chunk-9",
+              document_id: "doc-1",
+              content: "Direct chunk text",
+              important_keywords: ["k1"],
+            },
+          },
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", directFetch);
+
+    const directChunk = await getRagFlowChunk(
+      { documentId: "doc-1", chunkId: "chunk-9" },
+      secrets,
+      "rf-1",
+    );
+    expect(directChunk).toEqual({
+      chunkId: "chunk-9",
+      documentId: "doc-1",
+      content: "Direct chunk text",
+      metadata: { importantKeywords: ["k1"] },
+    });
+
+    const fallbackFetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            data: {
+              doc: { id: "doc-1", name: "manual.pdf" },
+              chunks: [{ id: "chunk-9", content: "Filtered chunk text" }],
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", fallbackFetch);
+
+    const fallbackChunk = await getRagFlowChunk(
+      { documentId: "doc-1", chunkId: "chunk-9" },
+      secrets,
+      "rf-1",
+    );
+    expect(String(fallbackFetch.mock.calls[1]?.[0])).toContain(
+      "/datasets/rf-1/documents/doc-1/chunks?id=chunk-9&page=1&page_size=1",
+    );
+    expect(fallbackChunk).toEqual({
+      chunkId: "chunk-9",
+      documentId: "doc-1",
+      content: "Filtered chunk text",
+      sourceName: "manual.pdf",
+    });
+
+    // 若旧版 RAGFlow 忽略 ?id= 返回了不匹配的 chunk，绝不能静默误返回第一条分块。
+    const mismatchedFallbackFetch = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("Not Found", { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            data: {
+              chunks: [{ id: "chunk-other", content: "Wrong chunk text" }],
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", mismatchedFallbackFetch);
+    await expect(
+      getRagFlowChunk(
+        { documentId: "doc-1", chunkId: "chunk-missing" },
+        secrets,
+        "rf-1",
+      ),
+    ).rejects.toThrow("404");
+  });
+
+  it("downloads original binary file and detects RAGFlow HTTP 200 JSON error envelopes", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(Buffer.from("%PDF-1.5-ragflow"), {
+          status: 200,
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition":
+              "attachment; filename*=UTF-8''%E6%89%8B%E5%86%8C.pdf",
+          },
+        }),
+      ),
+    );
+
+    const file = await downloadRagFlowDocument(
+      { documentId: "doc-1" },
+      secrets,
+      "rf-1",
+    );
+    expect(file).toEqual({
+      documentId: "doc-1",
+      filename: "手册.pdf",
+      mimeType: "application/pdf",
+      contentBase64: Buffer.from("%PDF-1.5-ragflow").toString("base64"),
+    });
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 102, message: "Document not found" }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          },
+        ),
+      ),
+    );
+    await expect(
+      downloadRagFlowDocument({ documentId: "missing" }, secrets, "rf-1"),
+    ).rejects.toThrow("Document not found");
+
+    // application/json 响应同样受有界大小上限保护，按 Content-Length 立即拒绝超大文件。
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(
+        new Response("{}", {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "content-length": String(25 * 1024 * 1024),
+          },
+        }),
+      ),
+    );
+    await expect(
+      downloadRagFlowDocument({ documentId: "huge-json" }, secrets, "rf-1"),
+    ).rejects.toThrow("exceeds maximum allowed size");
   });
 });

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  downloadDifyDocument,
+  getDifyChunk,
   getDifyDocument,
   listDifyDatasets,
   searchDifyDataset,
@@ -154,6 +156,119 @@ describe("dify external dataset plugin", () => {
       page: 1,
       pageSize: 2,
       hasMore: true,
+    });
+  });
+
+  it("fetches single segment via getDifyChunk and appends answer", async () => {
+    const fetchMock = vi.fn().mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: {
+              id: "seg-1",
+              document_id: "doc-1",
+              position: 3,
+              content: "Live chunk body",
+              answer: "Live answer",
+              keywords: ["live"],
+            },
+          }),
+          { status: 200 },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const chunk = await getDifyChunk(
+      { documentId: "doc-1", chunkId: "seg-1" },
+      secrets,
+      "kb-1",
+    );
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "https://api.dify.ai/v1/datasets/kb-1/documents/doc-1/segments/seg-1",
+    );
+    expect(chunk).toEqual({
+      chunkId: "seg-1",
+      documentId: "doc-1",
+      content: "Live chunk body\n\nLive answer",
+      chunkIndex: 3,
+      metadata: { keywords: ["live"] },
+    });
+  });
+
+  it("downloads original file via /download without forwarding Bearer token to external storage origin", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            url: "https://storage.example.com/signed/guide.pdf?sig=abc",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(Buffer.from("%PDF-1.7-dify"), {
+          status: 200,
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition": 'attachment; filename="guide.pdf"',
+          },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const file = await downloadDifyDocument(
+      { documentId: "doc-1" },
+      secrets,
+      "kb-1",
+    );
+    expect(file).toEqual({
+      documentId: "doc-1",
+      filename: "guide.pdf",
+      mimeType: "application/pdf",
+      contentBase64: Buffer.from("%PDF-1.7-dify").toString("base64"),
+    });
+    expect(fetchMock.mock.calls[1]?.[1]?.headers).toBeUndefined();
+  });
+
+  it("falls back to /upload-file when /download returns 404", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("not found", { status: 404 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            download_url: "/files/raw-doc",
+            name: "fallback.txt",
+            mime_type: "text/plain",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response("hello dify", {
+          status: 200,
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const file = await downloadDifyDocument(
+      { documentId: "doc-1" },
+      secrets,
+      "kb-1",
+    );
+    expect(String(fetchMock.mock.calls[2]?.[0])).toBe(
+      "https://api.dify.ai/files/raw-doc",
+    );
+    expect(fetchMock.mock.calls[2]?.[1]?.headers).toEqual({
+      Authorization: "Bearer dataset-secret",
+    });
+    expect(file).toEqual({
+      documentId: "doc-1",
+      filename: "fallback.txt",
+      mimeType: "text/plain",
+      contentBase64: Buffer.from("hello dify").toString("base64"),
     });
   });
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  getMaxKBChunk,
   getMaxKBDocument,
   listMaxKBDatasets,
   searchMaxKBDataset,
@@ -288,5 +289,49 @@ describe("maxkb external dataset plugin", () => {
     expect(listed.datasets).toEqual([
       { id: "kb-sse", name: "SSE KB", description: "Returned over SSE" },
     ]);
+  });
+
+  it("fetches single paragraph via getMaxKBChunk for admin tokens and rejects chat- keys", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          code: 200,
+          data: {
+            id: "p-1",
+            title: "Install",
+            content: "Run docker compose up.",
+          },
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const chunk = await getMaxKBChunk(
+      { documentId: "doc-1", chunkId: "p-1" },
+      secrets,
+      "mk-1",
+    );
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://maxkb.local:8080/admin/api/workspace/default/knowledge/mk-1/document/doc-1/paragraph/p-1",
+    );
+    expect(chunk).toEqual({
+      chunkId: "p-1",
+      documentId: "doc-1",
+      title: "Install",
+      content: "Run docker compose up.",
+    });
+
+    const chatSecrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "chat-test-key",
+    });
+    await expect(
+      getMaxKBChunk(
+        { documentId: "doc-1", chunkId: "p-1" },
+        chatSecrets,
+        "mk-1",
+      ),
+    ).rejects.toThrow("chat- API keys do not support paragraph detail reading");
   });
 });

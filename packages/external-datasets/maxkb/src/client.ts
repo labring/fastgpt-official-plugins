@@ -1,6 +1,8 @@
 import {
   defineSecretSchema,
   type ExternalDatasetChunkType,
+  type ExternalDatasetGetChunkInputType,
+  type ExternalDatasetGetChunkResultType,
   type ExternalDatasetGetDocumentInputType,
   type ExternalDatasetGetDocumentResultType,
   type ExternalDatasetListDatasetsInputType,
@@ -477,5 +479,47 @@ export async function getMaxKBDocument(
       total !== undefined
         ? page * pageSize < total
         : records.length >= pageSize,
+  };
+}
+
+export async function getMaxKBChunk(
+  input: ExternalDatasetGetChunkInputType,
+  secrets: MaxKBSecrets,
+  remoteDatasetId?: string,
+): Promise<ExternalDatasetGetChunkResultType> {
+  if (!remoteDatasetId) {
+    throw new Error("remoteDatasetId is required for MaxKB chunk lookup");
+  }
+  if (!input.documentId) {
+    throw new Error("documentId is required for MaxKB chunk lookup");
+  }
+  if (secrets.apiVersion !== "v1" && isChatUserApiKey(secrets.apiKey)) {
+    throw new Error(
+      "MaxKB v3 chat- API keys do not support paragraph detail reading; use an Admin Token instead",
+    );
+  }
+
+  const encodedDatasetId = encodeURIComponent(remoteDatasetId);
+  const encodedDocumentId = encodeURIComponent(input.documentId);
+  const encodedChunkId = encodeURIComponent(input.chunkId);
+  const workspaceId = secrets.workspaceId || "default";
+  const path =
+    secrets.apiVersion === "v1"
+      ? `/api/dataset/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${encodedChunkId}`
+      : `/admin/api/workspace/${encodeURIComponent(workspaceId)}/knowledge/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${encodedChunkId}`;
+
+  const raw = await requestMaxKBAdmin<MaxKBParagraphRecord>(secrets, path, {
+    method: "GET",
+  });
+  const content = raw?.content?.trim();
+  if (!content) {
+    throw new Error("MaxKB paragraph not found (404)");
+  }
+
+  return {
+    chunkId: raw.id || input.chunkId,
+    documentId: input.documentId,
+    content,
+    ...(raw.title ? { title: raw.title } : {}),
   };
 }
