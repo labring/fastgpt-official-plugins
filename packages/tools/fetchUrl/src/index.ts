@@ -189,7 +189,12 @@ export const urlsFetchV1 = async ({
   }
   const htmlText = await fetchHtmlText(url);
 
-  const $ = cheerio.load(htmlText);
+  const $ = cheerio.load(htmlText, {
+    xml: {
+      xmlMode: false,
+      encodeEntities: "utf8",
+    },
+  });
   const { title, html } = cheerioToHtml({
     fetchUrl: url,
     $: $,

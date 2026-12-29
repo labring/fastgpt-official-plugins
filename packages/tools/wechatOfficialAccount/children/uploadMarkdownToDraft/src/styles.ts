@@ -5,7 +5,10 @@ import * as cheerio from "cheerio/slim";
  */
 export function addInlineStyles(html: string): string {
   const $ = cheerio.load(html, {
-    xmlMode: false,
+    xml: {
+      xmlMode: false,
+      encodeEntities: "utf8",
+    },
   });
 
   // 标题样式
