@@ -1,4 +1,3 @@
-import clickhouse from "@clickhouse/client";
 import type { ClickHouseInputType, SQLDbOutputType } from "../../../types";
 
 export async function main({
@@ -7,26 +6,33 @@ export async function main({
   password,
   database,
   sql: _sql,
-  maxConnections,
   connectionTimeout,
   ssl,
 }: ClickHouseInputType): Promise<SQLDbOutputType> {
   try {
-    const sql = clickhouse.createClient({
-      url: getClickHouseUrl(url, ssl),
-      username: username,
-      password: password,
-      database: database,
-      max_open_connections: maxConnections,
-      request_timeout: connectionTimeout,
+    const endpoint = getClickHouseUrl(url, ssl);
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-ClickHouse-User": username,
+        "X-ClickHouse-Key": password,
+        "X-ClickHouse-Database": database,
+        "X-ClickHouse-Format": "JSON",
+      },
+      body: _sql,
+      signal: AbortSignal.timeout(connectionTimeout),
     });
-    const result = await sql
-      .query({
-        query: _sql,
-        format: "JSON",
-      })
-      .then((res) => res.json());
-    await sql.close();
+
+    if (!response.ok) {
+      const errText = (await response.text().catch(() => "")).trim();
+      throw new Error(
+        errText || `HTTP ${response.status} ${response.statusText}`.trim(),
+      );
+    }
+
+    const text = (await response.text()).trim();
+    const result = text ? JSON.parse(text) : {};
     return { result };
   } catch (error: unknown) {
     if (error instanceof Error) {

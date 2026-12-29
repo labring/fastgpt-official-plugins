@@ -20,12 +20,7 @@ const mocks = vi.hoisted(() => ({
     outFormat: 0,
     createPool: vi.fn(),
   },
-  clickhouse: {
-    createClient: vi.fn(),
-    query: vi.fn(),
-    json: vi.fn(),
-    close: vi.fn(),
-  },
+  fetch: vi.fn(),
 }));
 
 vi.mock("mysql2/promise", () => ({
@@ -45,10 +40,6 @@ vi.mock("pg", () => ({
 
 vi.mock("oracledb", () => ({
   default: mocks.oracle,
-}));
-
-vi.mock("@clickhouse/client", () => ({
-  default: mocks.clickhouse,
 }));
 
 import { main as clickhouseMain } from "../children/clickhouse/src";
@@ -83,15 +74,13 @@ describe("dbops connection configuration", () => {
       close: vi.fn().mockResolvedValue(undefined),
     });
 
-    mocks.clickhouse.createClient.mockReturnValue({
-      query: mocks.clickhouse.query,
-      close: mocks.clickhouse.close,
-    });
-    mocks.clickhouse.query.mockResolvedValue({
-      json: mocks.clickhouse.json,
-    });
-    mocks.clickhouse.json.mockResolvedValue([]);
-    mocks.clickhouse.close.mockResolvedValue(undefined);
+    mocks.fetch.mockResolvedValue(
+      new Response(JSON.stringify({ data: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", mocks.fetch);
   });
 
   it("defaults SSL to false for existing configurations", () => {
@@ -232,18 +221,43 @@ describe("dbops connection configuration", () => {
       },
     );
 
-    expect(mocks.clickhouse.createClient).toHaveBeenCalledWith(
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      expectedUrl,
       expect.objectContaining({
-        url: expectedUrl,
-        username: "test_user",
-        password: "test_password",
+        method: "POST",
+        body: "SELECT 1 AS test",
+        headers: expect.objectContaining({
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-ClickHouse-User": "test_user",
+          "X-ClickHouse-Key": "test_password",
+          "X-ClickHouse-Format": "JSON",
+        }),
       }),
     );
-    expect(mocks.clickhouse.query).toHaveBeenCalledWith({
-      query: "SELECT 1 AS test",
-      format: "JSON",
+    expect(output).toEqual({ result: { data: [] } });
+  });
+
+  it("handles empty ClickHouse response body and surfaces HTTP errors", async () => {
+    mocks.fetch.mockResolvedValueOnce(new Response("", { status: 200 }));
+    const emptyOutput = await clickhouseMain({
+      ...baseInput(),
+      url: "http://clickhouse.example.com:8123",
+      ssl: false,
     });
-    expect(output).toEqual({ result: [] });
+    expect(emptyOutput).toEqual({ result: {} });
+
+    mocks.fetch.mockResolvedValueOnce(
+      new Response("Code: 60. DB::Exception: Table does not exist", {
+        status: 404,
+      }),
+    );
+    await expect(
+      clickhouseMain({
+        ...baseInput(),
+        url: "http://clickhouse.example.com:8123",
+        ssl: false,
+      }),
+    ).rejects.toThrow("ClickHouse SQL execution error: Code: 60.");
   });
 
   it.each([
@@ -273,7 +287,7 @@ describe("dbops connection configuration", () => {
     ).rejects.toMatchObject({
       issues: [expect.objectContaining({ path: [field] })],
     });
-    expect(mocks.clickhouse.createClient).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it("keeps an existing ClickHouse URL from saved secrets", async () => {
@@ -296,8 +310,9 @@ describe("dbops connection configuration", () => {
       },
     );
 
-    expect(mocks.clickhouse.createClient).toHaveBeenCalledWith(
-      expect.objectContaining({ url: "http://legacy.example.com:8123" }),
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "http://legacy.example.com:8123",
+      expect.objectContaining({ method: "POST", body: "SELECT 1 AS test" }),
     );
   });
 
@@ -307,8 +322,9 @@ describe("dbops connection configuration", () => {
       url: "http://clickhouse.example.com:8123",
     });
 
-    expect(mocks.clickhouse.createClient).toHaveBeenCalledWith(
-      expect.objectContaining({ url: "https://clickhouse.example.com:8123" }),
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "https://clickhouse.example.com:8123",
+      expect.objectContaining({ method: "POST" }),
     );
   });
 

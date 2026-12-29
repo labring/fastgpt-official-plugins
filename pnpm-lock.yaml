@@ -570,9 +570,6 @@ importers:
 
   packages/tools/dbops:
     dependencies:
-      '@clickhouse/client':
-        specifier: ^1.12.1
-        version: 1.18.3
       '@types/mssql':
         specifier: ^9.1.8
         version: 9.1.11(@azure/core-client@1.10.1)
@@ -1937,13 +1934,6 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
-
-  '@clickhouse/client-common@1.18.3':
-    resolution: {integrity: sha512-3axzO3zvrsGT5PzDenxgWscltYCNRDbhaHWUgdsmcM9OnW/VnZn9EarOcZogr9P82Z0mQh+Jd2x+p2K4TFD2fA==}
-
-  '@clickhouse/client@1.18.3':
-    resolution: {integrity: sha512-340ngdYktL8PLUBK2QKSwe0o02tYfZSz1mSn1uXCEU8TxHvwh9pnQxElf9YHumDGj5gX/IdgxPsJTGMs82Hgug==}
-    engines: {node: '>=16'}
 
   '@emnapi/core@1.10.0':
     resolution: {integrity: sha512-yq6OkJ4p82CAfPl0u9mQebQHKPJkY7WrIuk205cTYnYe+k2Z8YBh11FrbRG/H6ihirqcacOgl2BIO8oyMQLeXw==}
@@ -5113,12 +5103,6 @@ snapshots:
 
   '@biomejs/cli-win32-x64@2.3.13':
     optional: true
-
-  '@clickhouse/client-common@1.18.3': {}
-
-  '@clickhouse/client@1.18.3':
-    dependencies:
-      '@clickhouse/client-common': 1.18.3
 
   '@emnapi/core@1.10.0':
     dependencies:
