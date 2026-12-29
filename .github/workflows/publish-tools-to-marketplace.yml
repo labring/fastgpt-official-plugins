@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tools:
-        description: "JSON array of official plugin paths (packages/tools/<name> or packages/moderations/<name>; bare names default to packages/tools/<name>)."
+        description: "JSON array of official plugin paths (packages/tools/<name>, packages/moderations/<name>, or packages/external-datasets/<name>; bare names default to packages/tools/<name>)."
         required: true
       source_sha:
         description: "Source commit SHA that produced the tool list."
@@ -74,7 +74,7 @@ jobs:
               : `packages/tools/${trimmed}`;
 
             const match =
-              /^packages\/(tools|moderations)\/([A-Za-z0-9._-]+)$/.exec(
+              /^packages\/(tools|moderations|external-datasets)\/([A-Za-z0-9._-]+)$/.exec(
                 pluginPath,
               );
             if (!match || match[2] === "." || match[2] === "..") {

@@ -42,7 +42,7 @@ jobs:
           import path from "node:path";
 
           const root = process.cwd();
-          const categories = ["tools", "moderations"];
+          const categories = ["tools", "moderations", "external-datasets"];
           const publishRef = process.env.PUBLISH_REF || "";
           const repoUrl = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}`;
           const tools = [];
@@ -64,7 +64,7 @@ jobs:
           tools.sort((a, b) => a.localeCompare(b));
 
           if (tools.length === 0) {
-            throw new Error("No official plugins found under packages/tools or packages/moderations.");
+            throw new Error("No official plugins found under packages/tools, packages/moderations, or packages/external-datasets.");
           }
 
           fs.writeFileSync("all-tools.txt", `${tools.join("\n")}\n`);
@@ -154,6 +154,7 @@ jobs:
           path: |
             packages/tools/**/*.pkg
             packages/moderations/**/*.pkg
+            packages/external-datasets/**/*.pkg
           if-no-files-found: error
 
   publish-all-tools-to-marketplace:

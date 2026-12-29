@@ -3,7 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const root = process.cwd();
-const officialPluginCategories = new Set(["tools", "moderations"]);
+const officialPluginCategories = new Set([
+  "tools",
+  "moderations",
+  "external-datasets",
+]);
 
 function runGit(args) {
   return execFileSync("git", args, {
@@ -43,11 +47,16 @@ function collectUpdatedTools(changedFiles) {
 
     if (!isOfficialPluginPath) continue;
 
-    const pluginPath = `packages/${category}/${pluginName}`;
-    const packageJsonPath = path.join(root, pluginPath, "package.json");
-
-    if (fs.existsSync(packageJsonPath)) {
-      updatedTools.add(pluginPath);
+    const names = filePath.startsWith(
+      "packages/external-datasets/shared/chunks/",
+    )
+      ? fs.readdirSync(path.join(root, "packages", category))
+      : [pluginName];
+    for (const name of names) {
+      const pluginPath = `packages/${category}/${name}`;
+      if (fs.existsSync(path.join(root, pluginPath, "package.json"))) {
+        updatedTools.add(pluginPath);
+      }
     }
   }
 
@@ -71,7 +80,7 @@ function appendSummary(tools, baseSha, headSha) {
     `Diff range: \`${baseSha}..${headSha}\``,
     "",
     tools.length === 0
-      ? "No updated plugins were detected under `packages/tools` or `packages/moderations`."
+      ? "No updated plugins were detected under `packages/tools`, `packages/moderations`, or `packages/external-datasets`."
       : tools.map((tool) => `- ${tool}`).join("\n"),
     "",
   ];

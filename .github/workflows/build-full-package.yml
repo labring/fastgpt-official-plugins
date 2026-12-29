@@ -6,6 +6,7 @@ on:
     paths:
       - "packages/tools/**"
       - "packages/moderations/**"
+      - "packages/external-datasets/**"
       - "scripts/build-full-package.ts"
       - "package.json"
       - ".github/workflows/build-full-package.yml"
@@ -108,7 +109,7 @@ jobs:
           - Download: https://github.com/${GITHUB_REPOSITORY}/releases/download/pkg-latest/fastgpt-official-plugins.zip
           - Source commit: https://github.com/${GITHUB_REPOSITORY}/commit/${SOURCE_SHA}
           - Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
-          - Plugins packed: ${PACKAGE_TOOLS} (all of packages/tools/* and packages/moderations/*)
+          - Plugins packed: ${PACKAGE_TOOLS} (all of packages/tools/*, packages/moderations/*, and packages/external-datasets/*)
           - .pkg files: ${PACKAGE_PKGS}
           - Size: ${PACKAGE_BYTES} bytes
           - sha256: ${PACKAGE_SHA256}
