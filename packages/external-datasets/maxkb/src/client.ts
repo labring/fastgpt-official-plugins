@@ -1,10 +1,9 @@
+import { fetchDocumentChunks } from "@fastgpt/external-dataset-chunks";
 import {
   defineSecretSchema,
   type ExternalDatasetChunkType,
-  type ExternalDatasetDownloadDocumentInputType,
-  type ExternalDatasetDownloadDocumentResultType,
-  type ExternalDatasetGetChunkInputType,
-  type ExternalDatasetGetChunkResultType,
+  type ExternalDatasetGetChunksInputType,
+  type ExternalDatasetGetChunksResultType,
   type ExternalDatasetGetDocumentInputType,
   type ExternalDatasetGetDocumentResultType,
   type ExternalDatasetListDatasetsInputType,
@@ -12,7 +11,6 @@ import {
   type ExternalDatasetSearchInputType,
   type ExternalDatasetSearchResultType,
   type ExternalDatasetValidateResultType,
-  MAX_EXTERNAL_DATASET_DOWNLOAD_FILE_BYTES,
 } from "@fastgpt-plugin/sdk-factory";
 import z from "zod";
 
@@ -30,9 +28,9 @@ export const secretSchema = defineSecretSchema({
     type: z.string().trim().min(1),
     title: { en: "API Key / Token", "zh-CN": "API Key / Token" },
     description: {
-      en: "MaxKB v3 Chat User API Key (starts with chat-) or Admin Bearer Token",
+      en: "MaxKB v3 Chat User API Key (starts with chat-) or admin login token without the Bearer prefix",
       "zh-CN":
-        "MaxKB v3 对话用户 API Key（chat- 开头，推荐）或管理员登录 Token",
+        "MaxKB v3 对话用户 API Key（chat- 开头）或管理员登录 Token，无需填写 Bearer 前缀",
     },
     isSecret: true,
   },
@@ -69,75 +67,6 @@ const normalizeBaseUrl = (baseUrl: string) => baseUrl.replace(/\/+$/, "");
 
 const isChatUserApiKey = (apiKey: string) => apiKey.trim().startsWith("chat-");
 
-const parseFilenameFromDisposition = (
-  header: string | null,
-): string | undefined => {
-  if (!header) return undefined;
-  const starMatch = header.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-  if (starMatch?.[1]) {
-    try {
-      const decoded = decodeURIComponent(starMatch[1].trim()).trim();
-      if (decoded) return decoded.slice(0, 255);
-    } catch {
-      // ignore malformed percent-encoding and fall back to plain filename
-    }
-  }
-  const plainMatch = header.match(/filename\s*=\s*"?([^";]+)"?/i);
-  const rawName = plainMatch?.[1]?.trim();
-  if (!rawName) return undefined;
-  // MaxKB FileSerializer uses `filename={urllib.parse.quote(file_name)}` in plain filename=.
-  if (/%[0-9a-fA-F]{2}/.test(rawName)) {
-    try {
-      const decoded = decodeURIComponent(rawName).trim();
-      if (decoded) return decoded.slice(0, 255);
-    } catch {
-      // ignore malformed percent-encoding
-    }
-  }
-  return rawName.slice(0, 255);
-};
-
-async function readBoundedBinary(
-  response: Response,
-  maxBytes: number,
-): Promise<Buffer> {
-  const contentLength = Number(response.headers.get("content-length"));
-  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    await response.body?.cancel();
-    throw new Error(`File exceeds maximum allowed size (${maxBytes} bytes)`);
-  }
-
-  if (!response.body) {
-    const buf = Buffer.from(await response.arrayBuffer());
-    if (buf.byteLength > maxBytes) {
-      throw new Error(`File exceeds maximum allowed size (${maxBytes} bytes)`);
-    }
-    return buf;
-  }
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new Error(
-          `File exceeds maximum allowed size (${maxBytes} bytes)`,
-        );
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks, total);
-}
-
 class MaxKBApiError extends Error {
   readonly httpStatus: number;
   readonly apiCode: number | undefined;
@@ -164,7 +93,7 @@ const isMaxKBMethodNotAllowedError = (err: unknown): boolean => {
   if (err.httpStatus === 405 || err.apiCode === 405) return true;
   if (err.httpStatus === 200 && err.apiCode === 500) {
     const msg = err.apiMessage ?? "";
-    return /method\s+["'“”]?[a-z]+["'“”]?\s+not\s+allowed|method\s+not\s+allowed|methodnotallowed|方法\s*["'“”]?[a-z]+["'“”]?\s*不被允许|不允许的请求方法|\b405\b/i.test(
+    return /method\s+["'“”]?[a-z]+["'“”]?\s+not\s+allowed|method\s+not\s+allowed|\bmethodnotallowed\b|方法\s*["'“”]?[a-z]+["'“”]?\s*不被允许|不允许的请求方法/i.test(
       msg,
     );
   }
@@ -181,7 +110,11 @@ async function requestMaxKBRaw<T>(
     ...init,
     signal: init.signal ?? AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
     headers: {
-      Authorization: `Bearer ${secrets.apiKey}`,
+      // v1 管理接口直接读取登录 Token，v2/v3 要求 Bearer 前缀。
+      Authorization:
+        secrets.apiVersion === "v1"
+          ? secrets.apiKey
+          : `Bearer ${secrets.apiKey}`,
       "Content-Type": "application/json",
       ...(init.headers ?? {}),
     },
@@ -455,13 +388,14 @@ function mapHitsToChunks(
 
     chunks.push({
       ...(chunkId ? { id: chunkId } : {}),
-      ...(includeDocumentId && documentId ? { documentId } : {}),
+      ...(includeDocumentId && documentId
+        ? { documentId }
+        : { capabilities: { getChunks: false, getDocument: false } }),
       content,
       ...(item.title ? { title: item.title } : {}),
       ...(sourceName ? { sourceName } : {}),
       ...(score !== undefined ? { score } : {}),
       metadata: {
-        ...(documentId ? { documentId } : {}),
         ...(datasetId ? { datasetId } : {}),
         ...(typeof item.comprehensive_score === "number"
           ? { comprehensiveScore: item.comprehensive_score }
@@ -499,7 +433,7 @@ export async function searchMaxKBDataset(
       },
     );
     return {
-      // MaxKB v3 chat- API Key 不具备管理端段落读取接口，故不暴露 documentId，宿主侧保持只读分块模式
+      // MaxKB v3 chat- API Key 不具备管理端段落读取接口，不开放分块回源或文档预览
       chunks: mapHitsToChunks(Array.isArray(res?.hits) ? res.hits : [], false),
     };
   }
@@ -543,11 +477,14 @@ export async function searchMaxKBDataset(
     }
   }
 
-  return { chunks: mapHitsToChunks(Array.isArray(raw) ? raw : [], true) };
+  return {
+    chunks: mapHitsToChunks(Array.isArray(raw) ? raw : [], true),
+  };
 }
 
 type MaxKBParagraphRecord = {
   id?: string;
+  document_id?: string;
   title?: string;
   content?: string;
 };
@@ -615,131 +552,39 @@ export async function getMaxKBDocument(
   };
 }
 
-export async function getMaxKBChunk(
-  input: ExternalDatasetGetChunkInputType,
+export async function getMaxKBChunks(
+  input: ExternalDatasetGetChunksInputType,
   secrets: MaxKBSecrets,
   remoteDatasetId?: string,
-): Promise<ExternalDatasetGetChunkResultType> {
+): Promise<ExternalDatasetGetChunksResultType> {
   if (!remoteDatasetId) {
     throw new Error("remoteDatasetId is required for MaxKB chunk lookup");
   }
-  if (!input.documentId) {
-    throw new Error("documentId is required for MaxKB chunk lookup");
-  }
+
   if (secrets.apiVersion !== "v1" && isChatUserApiKey(secrets.apiKey)) {
     throw new Error(
       "MaxKB v3 chat- API keys do not support paragraph detail reading; use an Admin Token instead",
     );
   }
 
-  const encodedDatasetId = encodeURIComponent(remoteDatasetId);
-  const encodedDocumentId = encodeURIComponent(input.documentId);
-  const encodedChunkId = encodeURIComponent(input.chunkId);
-  const workspaceId = secrets.workspaceId || "default";
-  const path =
-    secrets.apiVersion === "v1"
-      ? `/api/dataset/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${encodedChunkId}`
-      : `/admin/api/workspace/${encodeURIComponent(workspaceId)}/knowledge/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${encodedChunkId}`;
+  return fetchDocumentChunks(input, async ({ documentId, chunkId }) => {
+    const encodedDatasetId = encodeURIComponent(remoteDatasetId);
+    const encodedDocumentId = encodeURIComponent(documentId);
+    const encodedChunkId = encodeURIComponent(chunkId);
+    const workspaceId = secrets.workspaceId || "default";
+    const path =
+      secrets.apiVersion === "v1"
+        ? `/api/dataset/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${encodedChunkId}`
+        : `/admin/api/workspace/${encodeURIComponent(workspaceId)}/knowledge/${encodedDatasetId}/document/${encodedDocumentId}/paragraph/${encodedChunkId}`;
 
-  const raw = await requestMaxKBAdmin<MaxKBParagraphRecord>(secrets, path, {
-    method: "GET",
+    const raw = await requestMaxKBAdmin<MaxKBParagraphRecord>(secrets, path, {
+      method: "GET",
+    });
+    if (
+      (raw?.id && raw.id !== chunkId) ||
+      (raw?.document_id && raw.document_id !== documentId)
+    )
+      throw new Error("MaxKB returned a different paragraph");
+    return raw?.content?.trim();
   });
-  const content = raw?.content?.trim();
-  if (!content) {
-    throw new Error("MaxKB paragraph not found (404)");
-  }
-
-  return {
-    chunkId: raw.id || input.chunkId,
-    documentId: input.documentId,
-    content,
-    ...(raw.title ? { title: raw.title } : {}),
-  };
-}
-
-export async function downloadMaxKBDocument(
-  input: ExternalDatasetDownloadDocumentInputType,
-  secrets: MaxKBSecrets,
-  remoteDatasetId?: string,
-): Promise<ExternalDatasetDownloadDocumentResultType> {
-  if (!remoteDatasetId) {
-    throw new Error("remoteDatasetId is required for MaxKB document download");
-  }
-  if (secrets.apiVersion === "v1") {
-    throw new Error(
-      "MaxKB v1 API does not support source file download; use MaxKB v2/v3 with an Admin Token",
-    );
-  }
-  if (isChatUserApiKey(secrets.apiKey)) {
-    throw new Error(
-      "MaxKB v3 chat- API keys do not support source file download; use an Admin Token instead",
-    );
-  }
-
-  const encodedDatasetId = encodeURIComponent(remoteDatasetId);
-  const encodedDocumentId = encodeURIComponent(input.documentId);
-  const workspaceId = secrets.workspaceId || "default";
-  const url = `${normalizeBaseUrl(secrets.baseUrl)}/admin/api/workspace/${encodeURIComponent(workspaceId)}/knowledge/${encodedDatasetId}/document/${encodedDocumentId}/download_source_file`;
-
-  const response = await fetch(url, {
-    method: "GET",
-    signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-    headers: {
-      Authorization: `Bearer ${secrets.apiKey}`,
-    },
-  });
-
-  if (!response.ok) {
-    const errText = await response.text().catch(() => "");
-    throw new Error(
-      `MaxKB API request failed (${response.status}): ${errText.slice(0, 300) || response.statusText}`,
-    );
-  }
-
-  const contentType = response.headers.get("content-type") ?? "";
-  const contentDisposition = response.headers.get("content-disposition");
-  const buffer = await readBoundedBinary(
-    response,
-    MAX_EXTERNAL_DATASET_DOWNLOAD_FILE_BYTES,
-  );
-  if (buffer.byteLength === 0) {
-    throw new Error("Downloaded MaxKB file is empty");
-  }
-
-  // MaxKB 业务异常（如非上传文件无源文件）可能返回 HTTP 200 + application/json 且无 attachment 头。
-  if (
-    contentType.includes("application/json") &&
-    !contentDisposition?.toLowerCase().includes("attachment") &&
-    buffer.byteLength <= 64 * 1024
-  ) {
-    try {
-      const envelope = JSON.parse(buffer.toString("utf8")) as {
-        code?: number;
-        message?: string;
-      };
-      if (
-        typeof envelope.code === "number" &&
-        envelope.code !== 200 &&
-        envelope.code !== 0
-      ) {
-        throw new Error(
-          `MaxKB API error (code=${envelope.code}): ${envelope.message || "Unknown error"}`,
-        );
-      }
-    } catch (err) {
-      if (err instanceof Error && err.message.startsWith("MaxKB API error")) {
-        throw err;
-      }
-    }
-  }
-
-  const filename = parseFilenameFromDisposition(contentDisposition);
-  const rawMime = contentType.split(";")[0]?.trim();
-
-  return {
-    documentId: input.documentId,
-    ...(filename ? { filename } : {}),
-    ...(rawMime ? { mimeType: rawMime.slice(0, 200) } : {}),
-    contentBase64: buffer.toString("base64"),
-  };
 }

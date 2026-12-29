@@ -2,36 +2,20 @@
 
 Language: [简体中文](./README.zh-CN.md) | [English](./README.en.md)
 
-Generic read-only external dataset adapter (`externalDataset`) for connecting in-house retrieval services, enterprise search backends, or custom knowledge platforms to FastGPT using the **FastGPT Standard External Dataset REST Contract**. It follows the same 6-event lifecycle as the official Dify, RAGFlow, and MaxKB plugins.
+Use `baseUrl` as the root for all four routes. One `GET /datasets` route serves both `validate` and `listDatasets`. Set `authHeaderName` (default `Authorization`) and `authHeaderValue` for a private API. Put only non-secret headers in `extraHeadersJson`. The plugin remains at `1.0.0` and uses `@fastgpt-plugin/sdk-factory@1.3.0-alpha.5` with `@fastgpt-plugin/cli@0.2.3-alpha.4`.
 
-## Version Compatibility
+## REST routes
 
-| Plugin Version | Contract Version | Notes |
-| --- | --- | --- |
-| `1.0.0` | FastGPT External Dataset REST v1 | Unified `baseUrl`-based 6-endpoint REST contract (`listDatasets`, `validate`, `search`, `getDocument`, `getChunk`, `downloadDocument`). Compatible with FastGPT v4.18+ and `@fastgpt-plugin/sdk-factory@1.3.0-alpha.4+`. |
+| Route | Event |
+| --- | --- |
+| `GET /datasets` | `validate` and `listDatasets` |
+| `POST /datasets/{datasetId}/search` | `search` |
+| `GET /datasets/{datasetId}/documents/{documentId}` | `getDocument` |
+| `POST /datasets/{datasetId}/chunks` | `getChunks` |
 
-## Configuration
+For search only, implement the first two routes. To keep IDs without enabling reads, set `"capabilities": {"getChunks": false, "getDocument": false}` on the hit. Omitting `documentId` disables document preview only. A chunk with an `id` may still be fetched without a document ID.
 
-| Field | Required | Encrypted | Description |
-| --- | :---: | :---: | --- |
-| `baseUrl` | Yes | No | Base URL of the service implementing the REST contract below, for example `https://kb.internal.example.com/api/v1` (trailing slashes are trimmed automatically). |
-| `authHeaderName` | No | No | HTTP authentication header name (default: `Authorization`). |
-| `authHeaderValue` | No | Yes | Secret authentication header value (stored encrypted), for example `Bearer your-token`. |
-| `extraHeadersJson` | No | No | Optional JSON object of additional HTTP headers with string values, for example `{"X-Tenant":"acme"}`. |
-
-## Standard 6-Endpoint REST Contract
-
-Implement the following routes under `{baseUrl}`:
-
-| Event | Method and Path | Required | Description |
-| --- | --- | :---: | --- |
-| `validate` / `listDatasets` | `GET {baseUrl}/datasets?page=1&pageSize=20&keyword=` | **Yes** | `validate` requests `page=1&pageSize=1`; `listDatasets` passes `page`, `pageSize`, and optional `keyword`. |
-| `search` | `POST {baseUrl}/datasets/{datasetId}/search` | **Yes** | Executes read-only retrieval and returns a normalized `chunks` array. |
-| `getDocument` | `GET {baseUrl}/datasets/{datasetId}/documents/{documentId}?page=1&pageSize=20` | Optional* | Returns document preview data (`chunks`, `text`, or `url`). |
-| `getChunk` | `GET {baseUrl}/datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}` | Optional* | Fetches a single cited chunk on demand. |
-| `downloadDocument` | `GET {baseUrl}/datasets/{datasetId}/documents/{documentId}/download` | Optional* | Streams the original binary file (capped at 20 MiB). |
-
-> \* **Minimal integration & graceful degradation**: If your backend only supports listing and retrieval, implement `GET /datasets` and `POST /datasets/{datasetId}/search` and **omit `documentId`** from returned chunks. FastGPT automatically disables chunk inspection, document preview, and file download actions without errors while still displaying any valid `http(s)://` `sourceUrl` links.
+A hit or a text or chunk preview can supply `sourceUrl`. For a link-only preview return `kind: "url"` and `url`. Supply an HTTP(S) address reachable by the browser, optionally signed. The browser accesses the URL directly without the plugin's authentication headers.
 
 ### 1. List Datasets & Connectivity Check (`GET /datasets`)
 
@@ -127,25 +111,33 @@ Supports query parameters `page`, `pageSize`, `chunkId`, and `chunkIndex`, and a
   }
   ```
 
-### 4. Single Chunk Lookup (`GET /datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}`)
+### 4. Batch retrieval via `POST /datasets/{datasetId}/chunks`
 
-Example response (`200 OK`; return `404` when missing):
+Send 1–100 references per request. A single hover uses the same array. Copy the requested IDs exactly into each response item. The order may change. Only `ok` includes non-empty `content`. A missing or ambiguous match becomes an error for that reference.
+
+Request
 
 ```json
 {
-  "chunkId": "chunk-101",
-  "documentId": "doc-42",
-  "content": "FastGPT queries external datasets in real time without duplicating chunks.",
-  "title": "Overview",
-  "sourceName": "external-dataset-guide.md",
-  "chunkIndex": 0
+  "items": [
+    { "documentId": "doc-42", "chunkId": "chunk-101" },
+    { "chunkId": "chunk-102" },
+    { "chunkId": "chunk-103" }
+  ]
 }
 ```
 
-### 5. Source File Download (`GET /datasets/{datasetId}/documents/{documentId}/download`)
+Response
 
-- Return HTTP `200` with the raw binary file body (maximum `20 MiB`).
-- Set `Content-Type` and `Content-Disposition: attachment; filename*=UTF-8''<url-encoded-name>`.
+```json
+{
+  "items": [
+    { "documentId": "doc-42", "chunkId": "chunk-101", "status": "ok", "content": "FastGPT" },
+    { "chunkId": "chunk-102", "status": "not_found" },
+    { "chunkId": "chunk-103", "status": "error" }
+  ]
+}
+```
 
 ## Local Development and Packaging
 

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  downloadCustomHttpDocument,
-  getCustomHttpChunk,
+  getCustomHttpChunks,
   getCustomHttpDocument,
   listCustomHttpDatasets,
   searchCustomHttp,
@@ -71,6 +70,7 @@ describe("custom-http external dataset plugin", () => {
                 id: "c1",
                 documentId: "doc-1",
                 content: "Safe content",
+                capabilities: { getDocument: false, getChunks: true },
                 sourceName: "wiki",
                 sourceUrl: "https://wiki.example.com/doc/1",
                 score: 0.77,
@@ -108,6 +108,7 @@ describe("custom-http external dataset plugin", () => {
       id: "c1",
       documentId: "doc-1",
       content: "Safe content",
+      capabilities: { getDocument: false },
       sourceName: "wiki",
       sourceUrl: "https://wiki.example.com/doc/1",
       score: 0.77,
@@ -222,105 +223,49 @@ describe("custom-http external dataset plugin", () => {
     ).rejects.toThrow("mismatched id");
   });
 
-  it("fetches single chunk via getCustomHttpChunk and rejects mismatched identity", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            chunkId: "c1",
-            documentId: "doc-1",
-            content: "Live chunk content",
-            title: "Section 1",
-            sourceName: "guide.md",
-            chunkIndex: 2,
-          }),
-          { status: 200 },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            chunkId: "c-other",
-            documentId: "doc-1",
-            content: "Wrong chunk",
-          }),
-          { status: 200 },
-        ),
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const chunk = await getCustomHttpChunk(
-      { documentId: "doc-1", chunkId: "c1" },
-      secrets,
-      "ds-1",
+  it("posts a single batch, including references without document IDs", async () => {
+    const items = [{ documentId: "a", chunkId: "c1" }, { chunkId: "c2" }];
+    const result = {
+      items: [
+        { ...items[0], status: "ok", content: "First" },
+        { ...items[1], status: "not_found" },
+      ],
+    };
+    const request = vi.fn().mockResolvedValue(Response.json(result));
+    vi.stubGlobal("fetch", request);
+    expect(await getCustomHttpChunks({ items }, secrets, "kb/1")).toEqual(
+      result,
     );
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "https://kb.internal.example.com/api/v1/datasets/ds-1/documents/doc-1/chunks/c1",
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith(
+      expect.stringContaining("/datasets/kb%2F1/chunks"),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ items }),
+      }),
     );
-    expect(chunk).toEqual({
-      chunkId: "c1",
-      documentId: "doc-1",
-      content: "Live chunk content",
-      title: "Section 1",
-      sourceName: "guide.md",
-      chunkIndex: 2,
-    });
-
-    await expect(
-      getCustomHttpChunk(
-        { documentId: "doc-1", chunkId: "c1" },
-        secrets,
-        "ds-1",
-      ),
-    ).rejects.toThrow("mismatched chunkId");
   });
-
-  it("downloads original binary file with size guard and UTF-8 filename parsing", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(Buffer.from("%PDF-1.7-custom"), {
-          status: 200,
-          headers: {
-            "content-type": "application/pdf",
-            "content-disposition":
-              "attachment; filename*=UTF-8''%E6%89%8B%E5%86%8C.pdf",
-          },
+  it("isolates malformed rows and strips extra fields from a mixed batch", async () => {
+    const items = [{ chunkId: "1" }, { chunkId: "2" }, { chunkId: "3" }];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          items: [
+            null,
+            { chunkId: "1", status: "ok", content: "one", debug: "internal" },
+            { chunkId: "2", status: "ok", content: 42 },
+            { chunkId: "3", status: "not_found", content: "old" },
+          ],
         }),
-      )
-      .mockResolvedValueOnce(
-        new Response("oversized", {
-          status: 200,
-          headers: {
-            "content-type": "application/octet-stream",
-            "content-length": String(25 * 1024 * 1024),
-          },
-        }),
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const file = await downloadCustomHttpDocument(
-      { documentId: "doc-1" },
-      secrets,
-      "ds-1",
+      ),
     );
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "https://kb.internal.example.com/api/v1/datasets/ds-1/documents/doc-1/download",
-    );
-    expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({
-      "X-Tenant": "acme",
-      Authorization: "Bearer secret-token",
+    expect(await getCustomHttpChunks({ items }, secrets, "kb")).toEqual({
+      items: [
+        { chunkId: "1", status: "ok", content: "one" },
+        { chunkId: "2", status: "error" },
+        { chunkId: "3", status: "not_found" },
+      ],
     });
-    expect(file).toEqual({
-      documentId: "doc-1",
-      filename: "手册.pdf",
-      mimeType: "application/pdf",
-      contentBase64: Buffer.from("%PDF-1.7-custom").toString("base64"),
-    });
-
-    await expect(
-      downloadCustomHttpDocument({ documentId: "huge" }, secrets, "ds-1"),
-    ).rejects.toThrow("exceeds maximum allowed size");
   });
 });

@@ -2,41 +2,24 @@
 
 Language: [简体中文](./README.zh-CN.md) | [English](./README.en.md)
 
-Read-only external dataset plugin (`externalDataset`) for RAGFlow. It supports listing datasets, connectivity validation, real-time retrieval, on-demand chunk lookup, paginated document preview, and proxied source file downloads.
+Set `baseUrl` to the RAGFlow server and supply `apiKey`. The plugin adds `/api/v1` if needed. Verified with RAGFlow 0.20.5.
 
-## Version Compatibility
+| Event | RAGFlow request and behavior |
+| --- | --- |
+| `validate` and `listDatasets` | `GET /datasets` checks connectivity and lists accessible datasets by page. |
+| `search` | `POST /retrieval` sends `question`, one dataset in `dataset_ids` and `page: 1`. RAGFlow supplies the other defaults. |
+| `getChunks` | Reads `GET /chunks/{chunkId}` under the document, with a filtered list query for older versions. |
+| `getDocument` | Reads `GET /datasets/{id}/documents/{documentId}/chunks` by page. |
 
-| Plugin Version | Compatible RAGFlow Versions | Protocol Notes |
-| --- | --- | --- |
-| `1.0.0` | RAGFlow `v0.13+` – `v0.20+` (HTTP API `/api/v1`) | Calls `/chunks/{chunkId}` for direct chunk lookup and automatically falls back to `/chunks?id={chunkId}` with strict chunk ID verification when RAGFlow (e.g. `0.20.5`) returns HTTP `404`/`405` or an HTTP `200` `code=100` `MethodNotAllowed`/`NotFound` envelope. |
+Only HTTP 404/405 or an explicit route error triggers `/chunks?id={chunkId}&page=1&page_size=1`. Authentication failures, `ModelNotFound` and timeouts do not trigger a list query. Only matching chunks from the requested document are returned.
 
-> If a future RAGFlow release introduces breaking `/api/v1` API changes, a new plugin version will be published. Choose the plugin version in the Marketplace version dropdown that matches your RAGFlow deployment.
+The file API requires server credentials. This plugin supports chunk and document previews and keeps that API out of browser links.
 
-## Capabilities and Authentication
+## Batch retrieval and access to originals
 
-Provide a **RAGFlow API Key** generated from your RAGFlow account API settings. Requests authenticate with `Authorization: Bearer <apiKey>` and verify both HTTP status codes and RAGFlow's `code === 0` envelope.
+This read-only plugin stays at `1.0.0`. Build it with `@fastgpt-plugin/sdk-factory@1.3.0-alpha.5` and `@fastgpt-plugin/cli@0.2.3-alpha.4`. Deploy a plugin server that supports `getChunks`.
 
-| Event | Supported | RAGFlow Upstream Endpoint | Notes |
-| --- | :---: | --- | --- |
-| `validate` | Yes | `GET /api/v1/datasets?page=1&page_size=1` | Checks reachability, authentication, and `code === 0` |
-| `listDatasets` | Yes | `GET /api/v1/datasets?page=&page_size=&name=` | Paginates remote datasets with optional name filtering |
-| `search` | Yes | `POST /api/v1/retrieval` | Sends `question` and `dataset_ids`, preserving RAGFlow's retrieval defaults |
-| `getDocument` | Yes | `GET /api/v1/datasets/{datasetId}/documents/{documentId}/chunks` | Paginates document chunks for source preview |
-| `getChunk` | Yes | `GET /api/v1/datasets/{datasetId}/documents/{documentId}/chunks/{chunkId}` (fallback: `?id=`) | Fetches a single cited chunk on demand |
-| `downloadDocument` | Yes | `GET /api/v1/datasets/{datasetId}/documents/{documentId}` | Proxies original files up to 20 MiB and detects HTTP 200 JSON error envelopes |
-
-## Configuration
-
-| Field | Required | Encrypted | Description |
-| --- | :---: | :---: | --- |
-| `baseUrl` | Yes | No | RAGFlow server base URL, for example `http://ragflow.example.com` (works with or without a trailing `/api/v1`). |
-| `apiKey` | Yes | Yes | RAGFlow Bearer API Key. |
-
-## Notes
-
-- **Read-only integration**: Upload, parsing, and chunk editing remain managed inside RAGFlow.
-- **Envelope error checking**: RAGFlow may return HTTP `200` with a non-zero `code` on auth or missing-document errors; both JSON and download calls surface the upstream error message.
-- **Download size limit**: Proxied source file downloads are capped at `20 MiB`.
+Hovering over a citation requests one chunk. The citation list requests 1–100 references per batch. The adapter reads up to four chunks at once and returns a status for each. The browser opens an original file only when permitted and a usable HTTP(S) link exists. FastGPT does not relay the file.
 
 ## Local Development and Packaging
 

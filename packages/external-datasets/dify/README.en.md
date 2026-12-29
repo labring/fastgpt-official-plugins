@@ -2,42 +2,24 @@
 
 Language: [简体中文](./README.zh-CN.md) | [English](./README.en.md)
 
-Read-only external dataset plugin (`externalDataset`) for Dify Knowledge Bases. It supports listing remote datasets, validating connectivity, real-time retrieval, on-demand chunk lookup, paginated document preview, and proxied source file downloads.
+Use a Dify knowledge base API key beginning with `dataset-` and set `baseUrl` to the API root ending in `/v1`. Verified with Dify 1.13.3.
 
-## Version Compatibility
+| Event | Dify request and behavior |
+| --- | --- |
+| `validate` and `listDatasets` | `GET /datasets` checks connectivity and lists datasets by page. |
+| `search` | `POST /datasets/{id}/retrieve` sends only `query`. Dify applies its retrieval, threshold and reranking settings. Q&A segments include both parts. |
+| `getChunks` | Each reference uses `GET /datasets/{id}/documents/{documentId}/segments/{chunkId}`. |
+| `getDocument` | Reads the document's `segments` by page. The first page also requests a link to the original. |
 
-| Plugin Version | Capability Scope | Compatible Dify Versions | Protocol Notes |
-| --- | --- | --- | --- |
-| `1.0.0` | Validation, listing, retrieval, chunk lookup, document preview | Dify `v0.10+` / `v1.x` (Cloud `https://api.dify.ai/v1` and self-hosted) | Uses the Dify Knowledge Base Service API under `/v1/datasets/*`. |
-| `1.0.0` | Source file download (`downloadDocument`) | **Verified on Dify `1.13.3+`** (unavailable on earlier releases such as `1.9.2`) | Calls `/download` first and automatically falls back to `/upload-file` on HTTP `404`/`405`; if both return `404`/`405`, reports that the document has no uploaded file or the Dify version does not expose file download. |
+On the first page the plugin requests the document's `/download` endpoint and tries `/upload-file` only after HTTP 404 or 405. It reads a URL from JSON or a redirect location without following the redirect. Binary responses, missing links and errors leave the segment preview available.
 
-> If a future Dify release introduces breaking API changes, a new plugin version will be published. Choose the plugin version in the Marketplace version dropdown that matches your deployed Dify version.
+Set Dify's file host to a URL users can reach from their browsers. Reopen the preview to refresh an expired signed URL.
 
-## Capabilities and Authentication
+## Batch retrieval and access to originals
 
-Provide a **Dify Dataset API Key** (typically prefixed with `dataset-`, generated under **Knowledge → API** in Dify). All API requests authenticate with `Authorization: Bearer <apiKey>`.
+This read-only plugin stays at `1.0.0`. Build it with `@fastgpt-plugin/sdk-factory@1.3.0-alpha.5` and `@fastgpt-plugin/cli@0.2.3-alpha.4`. Deploy a plugin server that supports `getChunks`.
 
-| Event | Supported | Dify Upstream Endpoint | Notes |
-| --- | :---: | --- | --- |
-| `validate` | Yes | `GET /datasets?page=1&limit=1` | Verifies endpoint reachability and API key validity |
-| `listDatasets` | Yes | `GET /datasets?page=&limit=&keyword=` | Lists remote datasets with pagination and keyword filtering |
-| `search` | Yes | `POST /datasets/{datasetId}/retrieve` | Sends `query` only so Dify's own retrieval and rerank settings apply; appends Q&A answer text when present |
-| `getDocument` | Yes | `GET /datasets/{datasetId}/documents/{documentId}/segments` | Paginates document segments for source preview |
-| `getChunk` | Yes | `GET /datasets/{datasetId}/documents/{documentId}/segments/{chunkId}` | Fetches a single cited chunk on demand |
-| `downloadDocument` | Yes | `GET /datasets/{datasetId}/documents/{documentId}/download` (fallback: `/upload-file`) | Proxies the original file up to 20 MiB; forwards the Bearer header only when the file URL shares the same origin as `baseUrl` |
-
-## Configuration
-
-| Field | Required | Encrypted | Description |
-| --- | :---: | :---: | --- |
-| `baseUrl` | Yes | No | Dify Knowledge Base API base URL (default: `https://api.dify.ai/v1`). For self-hosted deployments, include the `/v1` suffix (for example `http://your-dify-host/v1`). |
-| `apiKey` | Yes | Yes | Dify Dataset API Key (starts with `dataset-`). Do not use a Dify App API key. |
-
-## Notes
-
-- **Read-only integration**: Document ingestion, editing, and deletion remain managed inside Dify.
-- **Upstream retrieval defaults**: `search` intentionally forwards only `query` so Dify's per-dataset retrieval configuration is preserved. When mixed with native or other external datasets in FastGPT, FastGPT reranks merged candidates and enforces the configured token budget.
-- **Download availability**: Only file-uploaded documents provide downloadable source files. Web-synced or plain-text documents without stored files cannot be downloaded.
+Hovering over a citation requests one chunk. The citation list requests 1–100 references per batch. The adapter reads up to four chunks at once and returns a status for each. The browser opens an original file only when permitted and a usable HTTP(S) link exists. FastGPT does not relay the file.
 
 ## Local Development and Packaging
 

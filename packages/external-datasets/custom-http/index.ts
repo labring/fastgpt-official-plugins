@@ -3,8 +3,7 @@ import {
   defineExternalDatasetManifest,
 } from "@fastgpt-plugin/sdk-factory";
 import {
-  downloadCustomHttpDocument,
-  getCustomHttpChunk,
+  getCustomHttpChunks,
   getCustomHttpDocument,
   inputSchema,
   listCustomHttpDatasets,
@@ -22,9 +21,9 @@ export default defineExternalDataset({
       "zh-CN": "自定义 HTTP 知识库",
     },
     description: {
-      en: "Generic read-only external knowledge base adapter following FastGPT's standard REST contract (list, search, chunk, document, and file download).",
+      en: "Generic read-only external knowledge base adapter following FastGPT's standard REST contract (listing, search, batch chunk retrieval, and document preview).",
       "zh-CN":
-        "通用只读外部知识库适配器，遵循 FastGPT 标准 REST 契约，支持列表拉取、连接校验、检索、分块/原文读取与原始文件下载。",
+        "通用只读外部知识库适配器，遵循 FastGPT 标准 REST 契约，支持列表拉取、连接校验、检索、批量分块读取与原文预览。",
     },
     meta: {
       provider: "custom-http",
@@ -39,9 +38,7 @@ export default defineExternalDataset({
     listDatasets: (input, ctx) => listCustomHttpDatasets(input, ctx.secrets),
     getDocument: (input, ctx) =>
       getCustomHttpDocument(input, ctx.secrets, ctx.remoteDatasetId),
-    getChunk: (input, ctx) =>
-      getCustomHttpChunk(input, ctx.secrets, ctx.remoteDatasetId),
-    downloadDocument: (input, ctx) =>
-      downloadCustomHttpDocument(input, ctx.secrets, ctx.remoteDatasetId),
+    getChunks: (input, ctx) =>
+      getCustomHttpChunks(input, ctx.secrets, ctx.remoteDatasetId),
   },
 });

@@ -1,10 +1,9 @@
+import { fetchDocumentChunks } from "@fastgpt/external-dataset-chunks";
 import {
   defineSecretSchema,
   type ExternalDatasetChunkType,
-  type ExternalDatasetDownloadDocumentInputType,
-  type ExternalDatasetDownloadDocumentResultType,
-  type ExternalDatasetGetChunkInputType,
-  type ExternalDatasetGetChunkResultType,
+  type ExternalDatasetGetChunksInputType,
+  type ExternalDatasetGetChunksResultType,
   type ExternalDatasetGetDocumentInputType,
   type ExternalDatasetGetDocumentResultType,
   type ExternalDatasetListDatasetsInputType,
@@ -12,7 +11,6 @@ import {
   type ExternalDatasetSearchInputType,
   type ExternalDatasetSearchResultType,
   type ExternalDatasetValidateResultType,
-  MAX_EXTERNAL_DATASET_DOWNLOAD_FILE_BYTES,
 } from "@fastgpt-plugin/sdk-factory";
 import z from "zod";
 
@@ -47,65 +45,6 @@ const DEFAULT_FETCH_TIMEOUT_MS = 30_000;
 
 const normalizeBaseUrl = (baseUrl: string) => baseUrl.replace(/\/+$/, "");
 
-const parseFilenameFromDisposition = (
-  header: string | null,
-): string | undefined => {
-  if (!header) return undefined;
-  const starMatch = header.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-  if (starMatch?.[1]) {
-    try {
-      const decoded = decodeURIComponent(starMatch[1].trim()).trim();
-      if (decoded) return decoded.slice(0, 255);
-    } catch {
-      // ignore malformed percent-encoding and fall back to plain filename
-    }
-  }
-  const plainMatch = header.match(/filename\s*=\s*"?([^";]+)"?/i);
-  const name = plainMatch?.[1]?.trim();
-  return name ? name.slice(0, 255) : undefined;
-};
-
-async function readBoundedBinary(
-  response: Response,
-  maxBytes: number,
-): Promise<Buffer> {
-  const contentLength = Number(response.headers.get("content-length"));
-  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    await response.body?.cancel();
-    throw new Error(`File exceeds maximum allowed size (${maxBytes} bytes)`);
-  }
-
-  if (!response.body) {
-    const buf = Buffer.from(await response.arrayBuffer());
-    if (buf.byteLength > maxBytes) {
-      throw new Error(`File exceeds maximum allowed size (${maxBytes} bytes)`);
-    }
-    return buf;
-  }
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new Error(
-          `File exceeds maximum allowed size (${maxBytes} bytes)`,
-        );
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks, total);
-}
-
 async function requestDify<T>(
   secrets: DifySecrets,
   path: string,
@@ -124,8 +63,11 @@ async function requestDify<T>(
 
   if (!response.ok) {
     const errText = await response.text().catch(() => "");
-    throw new Error(
-      `Dify API request failed (${response.status}): ${errText.slice(0, 300) || response.statusText}`,
+    throw Object.assign(
+      new Error(
+        `Dify API request failed (${response.status}): ${errText.slice(0, 300) || response.statusText}`,
+      ),
+      { httpStatus: response.status },
     );
   }
 
@@ -232,7 +174,7 @@ export async function searchDifyDataset(
 
     chunks.push({
       ...(seg?.id ? { id: seg.id } : {}),
-      ...(documentId ? { documentId } : {}),
+      ...(documentId ? { documentId } : { capabilities: { getChunks: false } }),
       content,
       ...(seg?.document?.name ? { sourceName: seg.document.name } : {}),
       ...(typeof record.score === "number" && Number.isFinite(record.score)
@@ -242,7 +184,6 @@ export async function searchDifyDataset(
         ? { chunkIndex: seg.position }
         : {}),
       metadata: {
-        ...(documentId ? { documentId } : {}),
         ...(seg?.keywords?.length ? { keywords: seg.keywords } : {}),
         ...(rawAnswer ? { answer: rawAnswer } : {}),
         ...(seg?.document?.data_source_type
@@ -268,6 +209,47 @@ type DifySegmentsResponse = {
   page?: number;
   limit?: number;
 };
+
+/** 只解析链接元数据。禁止跟随跳转或把第三方文件读回插件。 */
+async function resolveSourceUrl(
+  secrets: DifySecrets,
+  datasetId: string,
+  documentId: string,
+): Promise<string | undefined> {
+  const root = `${normalizeBaseUrl(secrets.baseUrl)}/datasets/${encodeURIComponent(datasetId)}/documents/${encodeURIComponent(documentId)}`;
+  const signal = AbortSignal.timeout(5000);
+  for (const endpoint of ["download", "upload-file"]) {
+    const response = await fetch(`${root}/${endpoint}`, {
+      headers: { Authorization: `Bearer ${secrets.apiKey}` },
+      redirect: "manual",
+      signal,
+    });
+    if (response.status === 404 || response.status === 405) {
+      await response.body?.cancel();
+      continue;
+    }
+    let href: unknown;
+    if (
+      response.ok &&
+      response.headers.get("content-type")?.includes("application/json")
+    ) {
+      const payload = (await response.json()) as {
+        url?: unknown;
+        download_url?: unknown;
+      };
+      href = payload.url ?? payload.download_url;
+    } else {
+      await response.body?.cancel();
+      if (response.status >= 300 && response.status < 400)
+        href = response.headers.get("location");
+    }
+    if (typeof href !== "string" || !href.trim()) return;
+    const url = new URL(href, secrets.baseUrl);
+    return /^https?:$/.test(url.protocol) && !url.username && !url.password
+      ? url.href
+      : undefined;
+  }
+}
 
 export async function getDifyDocument(
   input: ExternalDatasetGetDocumentInputType,
@@ -308,8 +290,18 @@ export async function getDifyDocument(
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
 
+  // 仅首次预览解析临时 URL，源文件缺失或链接服务异常不影响分块阅读。
+  const sourceUrl =
+    page === 1
+      ? await resolveSourceUrl(
+          secrets,
+          remoteDatasetId,
+          input.documentId,
+        ).catch(() => undefined)
+      : undefined;
   return {
     kind: "chunks",
+    ...(sourceUrl ? { sourceUrl } : {}),
     documentId: input.documentId,
     chunks,
     ...(typeof data.total === "number" ? { total: data.total } : {}),
@@ -330,167 +322,30 @@ type DifySingleSegmentResponse = {
   };
 };
 
-export async function getDifyChunk(
-  input: ExternalDatasetGetChunkInputType,
+export async function getDifyChunks(
+  input: ExternalDatasetGetChunksInputType,
   secrets: DifySecrets,
   remoteDatasetId?: string,
-): Promise<ExternalDatasetGetChunkResultType> {
+): Promise<ExternalDatasetGetChunksResultType> {
   if (!remoteDatasetId) {
     throw new Error("remoteDatasetId is required for Dify chunk lookup");
   }
-  if (!input.documentId) {
-    throw new Error("documentId is required for Dify chunk lookup");
-  }
-
-  const res = await requestDify<DifySingleSegmentResponse>(
-    secrets,
-    `/datasets/${encodeURIComponent(remoteDatasetId)}/documents/${encodeURIComponent(input.documentId)}/segments/${encodeURIComponent(input.chunkId)}`,
-    { method: "GET" },
-  );
-
-  const seg = res.data;
-  const rawContent = seg?.content?.trim();
-  if (!rawContent) {
-    throw new Error("Dify chunk not found (404)");
-  }
-  const rawAnswer = seg?.answer?.trim();
-  const content = rawAnswer ? `${rawContent}\n\n${rawAnswer}` : rawContent;
-
-  return {
-    chunkId: seg?.id || input.chunkId,
-    documentId: seg?.document_id || input.documentId,
-    content,
-    ...(typeof seg?.position === "number" ? { chunkIndex: seg.position } : {}),
-    ...(seg?.keywords?.length ? { metadata: { keywords: seg.keywords } } : {}),
-  };
-}
-
-export async function downloadDifyDocument(
-  input: ExternalDatasetDownloadDocumentInputType,
-  secrets: DifySecrets,
-  remoteDatasetId?: string,
-): Promise<ExternalDatasetDownloadDocumentResultType> {
-  if (!remoteDatasetId) {
-    throw new Error("remoteDatasetId is required for Dify document download");
-  }
-
-  const baseUrl = normalizeBaseUrl(secrets.baseUrl);
-  const encodedDatasetId = encodeURIComponent(remoteDatasetId);
-  const encodedDocumentId = encodeURIComponent(input.documentId);
-
-  let downloadUrl: string | undefined;
-  let fallbackName: string | undefined;
-  let fallbackMimeType: string | undefined;
-
-  const primaryRes = await fetch(
-    `${baseUrl}/datasets/${encodedDatasetId}/documents/${encodedDocumentId}/download`,
-    {
-      method: "GET",
-      signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-      headers: {
-        Authorization: `Bearer ${secrets.apiKey}`,
-      },
-    },
-  );
-
-  if (primaryRes.ok) {
-    const payload = (await primaryRes.json()) as {
-      url?: string;
-      download_url?: string;
-      name?: string;
-      mime_type?: string;
-    };
-    downloadUrl = payload.url ?? payload.download_url;
-    fallbackName = payload.name;
-    fallbackMimeType = payload.mime_type;
-  } else if (primaryRes.status === 404 || primaryRes.status === 405) {
-    await primaryRes.body?.cancel();
-    const legacyRes = await fetch(
-      `${baseUrl}/datasets/${encodedDatasetId}/documents/${encodedDocumentId}/upload-file`,
-      {
-        method: "GET",
-        signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-        headers: {
-          Authorization: `Bearer ${secrets.apiKey}`,
-        },
-      },
+  return fetchDocumentChunks(input, async ({ documentId, chunkId }) => {
+    const res = await requestDify<DifySingleSegmentResponse>(
+      secrets,
+      `/datasets/${encodeURIComponent(remoteDatasetId)}/documents/${encodeURIComponent(documentId)}/segments/${encodeURIComponent(chunkId)}`,
+      { method: "GET" },
     );
-    if (legacyRes.status === 404 || legacyRes.status === 405) {
-      await legacyRes.body?.cancel();
-      throw new Error(
-        "Dify source file download is unavailable (404): neither /download nor /upload-file is available for this document. Ensure the document was created by file upload and your Dify instance supports Knowledge Base file download (verified on Dify 1.13.3+; unavailable on 1.9.2).",
-      );
+
+    const seg = res.data;
+    if (
+      (seg?.id && seg.id !== chunkId) ||
+      (seg?.document_id && seg.document_id !== documentId)
+    ) {
+      throw new Error("Dify returned a different segment");
     }
-    if (!legacyRes.ok) {
-      const errText = await legacyRes.text().catch(() => "");
-      throw new Error(
-        `Dify API request failed (${legacyRes.status}): ${errText.slice(0, 300) || legacyRes.statusText}`,
-      );
-    }
-    const payload = (await legacyRes.json()) as {
-      download_url?: string;
-      url?: string;
-      name?: string;
-      mime_type?: string;
-    };
-    downloadUrl = payload.download_url ?? payload.url;
-    fallbackName = payload.name;
-    fallbackMimeType = payload.mime_type;
-  } else {
-    const errText = await primaryRes.text().catch(() => "");
-    throw new Error(
-      `Dify API request failed (${primaryRes.status}): ${errText.slice(0, 300) || primaryRes.statusText}`,
-    );
-  }
-
-  if (!downloadUrl?.trim()) {
-    throw new Error(
-      "Dify document does not provide a downloadable source file",
-    );
-  }
-
-  const baseOriginUrl = new URL(baseUrl);
-  const resolvedUrl = new URL(downloadUrl.trim(), baseOriginUrl);
-  if (resolvedUrl.protocol !== "http:" && resolvedUrl.protocol !== "https:") {
-    throw new Error("Dify returned an unsupported download URL protocol");
-  }
-
-  const fileRes = await fetch(resolvedUrl.toString(), {
-    method: "GET",
-    signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-    // 仅在同源回源时附带 Bearer 凭证，避免将 API Key 泄漏给第三方对象存储预签名域名。
-    ...(resolvedUrl.origin === baseOriginUrl.origin
-      ? { headers: { Authorization: `Bearer ${secrets.apiKey}` } }
-      : {}),
+    const content = seg?.content?.trim();
+    const answer = seg?.answer?.trim();
+    return content && answer ? `${content}\n\n${answer}` : content;
   });
-
-  if (!fileRes.ok) {
-    const errText = await fileRes.text().catch(() => "");
-    throw new Error(
-      `Failed to download Dify file (${fileRes.status}): ${errText.slice(0, 300) || fileRes.statusText}`,
-    );
-  }
-
-  const buffer = await readBoundedBinary(
-    fileRes,
-    MAX_EXTERNAL_DATASET_DOWNLOAD_FILE_BYTES,
-  );
-  if (buffer.byteLength === 0) {
-    throw new Error("Downloaded Dify file is empty");
-  }
-
-  const filename =
-    parseFilenameFromDisposition(fileRes.headers.get("content-disposition")) ||
-    fallbackName?.trim()?.slice(0, 255) ||
-    undefined;
-  const rawMime =
-    fileRes.headers.get("content-type")?.split(";")[0]?.trim() ||
-    fallbackMimeType?.trim();
-
-  return {
-    documentId: input.documentId,
-    ...(filename ? { filename } : {}),
-    ...(rawMime ? { mimeType: rawMime.slice(0, 200) } : {}),
-    contentBase64: buffer.toString("base64"),
-  };
 }

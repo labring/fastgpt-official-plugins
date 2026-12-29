@@ -2,10 +2,8 @@ import {
   defineSecretSchema,
   type ExternalDatasetChunkType,
   type ExternalDatasetDocumentChunkType,
-  type ExternalDatasetDownloadDocumentInputType,
-  type ExternalDatasetDownloadDocumentResultType,
-  type ExternalDatasetGetChunkInputType,
-  type ExternalDatasetGetChunkResultType,
+  type ExternalDatasetGetChunksInputType,
+  type ExternalDatasetGetChunksResultType,
   type ExternalDatasetGetDocumentInputType,
   type ExternalDatasetGetDocumentResultType,
   type ExternalDatasetListDatasetsInputType,
@@ -13,7 +11,6 @@ import {
   type ExternalDatasetSearchInputType,
   type ExternalDatasetSearchResultType,
   type ExternalDatasetValidateResultType,
-  MAX_EXTERNAL_DATASET_DOWNLOAD_FILE_BYTES,
 } from "@fastgpt-plugin/sdk-factory";
 import z from "zod";
 
@@ -74,7 +71,9 @@ const MAX_DOCUMENT_TEXT_LENGTH = 2 * 1024 * 1024;
 const normalizeBaseUrl = (baseUrl: string) => baseUrl.replace(/\/+$/, "");
 
 const isSafeHttpUrl = (value: unknown): value is string =>
-  typeof value === "string" && /^https?:\/\//i.test(value.trim());
+  typeof value === "string" &&
+  /^https?:\/\//i.test(value.trim()) &&
+  URL.canParse(value.trim());
 
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -102,74 +101,6 @@ function buildHeaders(
     headers[authHeaderName] = secrets.authHeaderValue;
   }
   return headers;
-}
-
-const parseFilenameFromDisposition = (
-  header: string | null,
-): string | undefined => {
-  if (!header) return undefined;
-  const starMatch = header.match(/filename\*\s*=\s*UTF-8''([^;]+)/i);
-  if (starMatch?.[1]) {
-    try {
-      const decoded = decodeURIComponent(starMatch[1].trim()).trim();
-      if (decoded) return decoded.slice(0, 255);
-    } catch {
-      // ignore malformed percent-encoding and fall back to plain filename
-    }
-  }
-  const plainMatch = header.match(/filename\s*=\s*"?([^";]+)"?/i);
-  const rawName = plainMatch?.[1]?.trim();
-  if (!rawName) return undefined;
-  if (/%[0-9a-fA-F]{2}/.test(rawName)) {
-    try {
-      const decoded = decodeURIComponent(rawName).trim();
-      if (decoded) return decoded.slice(0, 255);
-    } catch {
-      // ignore malformed percent-encoding
-    }
-  }
-  return rawName.slice(0, 255);
-};
-
-async function readBoundedBinary(
-  response: Response,
-  maxBytes: number,
-): Promise<Buffer> {
-  const contentLength = Number(response.headers.get("content-length"));
-  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
-    await response.body?.cancel();
-    throw new Error(`File exceeds maximum allowed size (${maxBytes} bytes)`);
-  }
-
-  if (!response.body) {
-    const buf = Buffer.from(await response.arrayBuffer());
-    if (buf.byteLength > maxBytes) {
-      throw new Error(`File exceeds maximum allowed size (${maxBytes} bytes)`);
-    }
-    return buf;
-  }
-
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new Error(
-          `File exceeds maximum allowed size (${maxBytes} bytes)`,
-        );
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks, total);
 }
 
 async function requestCustomHttpJson<T>(
@@ -317,7 +248,16 @@ export async function searchCustomHttp(
       typeof item?.content === "string" ? item.content.trim() : "";
     if (!content) continue;
 
+    const limits = isPlainObject(item.capabilities) ? item.capabilities : {};
     chunks.push({
+      ...(limits.getChunks === false || limits.getDocument === false
+        ? {
+            capabilities: {
+              ...(limits.getChunks === false ? { getChunks: false } : {}),
+              ...(limits.getDocument === false ? { getDocument: false } : {}),
+            },
+          }
+        : {}),
       ...(typeof item.id === "string" && item.id.trim()
         ? { id: item.id.trim() }
         : {}),
@@ -499,106 +439,49 @@ export async function getCustomHttpDocument(
   throw new Error("Invalid Custom HTTP document response format");
 }
 
-export async function getCustomHttpChunk(
-  input: ExternalDatasetGetChunkInputType,
+export async function getCustomHttpChunks(
+  input: ExternalDatasetGetChunksInputType,
   secrets: CustomHttpSecrets,
   remoteDatasetId?: string,
-): Promise<ExternalDatasetGetChunkResultType> {
+): Promise<ExternalDatasetGetChunksResultType> {
   if (!remoteDatasetId?.trim()) {
     throw new Error("remoteDatasetId is required for Custom HTTP chunk lookup");
   }
-  if (!input.documentId?.trim()) {
-    throw new Error("documentId is required for Custom HTTP chunk lookup");
-  }
-
-  const raw = await requestCustomHttpJson<Record<string, unknown>>(
+  const raw = await requestCustomHttpJson<{ items?: unknown }>(
     secrets,
-    `/datasets/${encodeURIComponent(remoteDatasetId)}/documents/${encodeURIComponent(input.documentId)}/chunks/${encodeURIComponent(input.chunkId)}`,
-    { method: "GET" },
+    `/datasets/${encodeURIComponent(remoteDatasetId)}/chunks`,
+    { method: "POST", body: JSON.stringify(input) },
   );
+  if (!Array.isArray(raw?.items))
+    throw new Error("Invalid Custom HTTP chunk response: missing items array");
 
-  const returnedChunkId =
-    typeof raw?.chunkId === "string" && raw.chunkId.trim()
-      ? raw.chunkId.trim()
-      : typeof raw?.id === "string" && raw.id.trim()
-        ? raw.id.trim()
-        : "";
-  if (returnedChunkId && returnedChunkId !== input.chunkId) {
-    throw new Error("Custom HTTP chunk response returned mismatched chunkId");
+  // 单条异常不能让 SDK 拒绝整批。缺少定位的行忽略，由宿主按请求身份判定缺项。
+  const items: ExternalDatasetGetChunksResultType["items"] = [];
+  for (const item of raw.items) {
+    if (
+      !isPlainObject(item) ||
+      typeof item.chunkId !== "string" ||
+      !item.chunkId ||
+      (item.documentId !== undefined &&
+        (typeof item.documentId !== "string" || !item.documentId))
+    )
+      continue;
+    const ref = {
+      chunkId: item.chunkId,
+      ...(item.documentId ? { documentId: item.documentId } : {}),
+    };
+    if (
+      item.status === "ok" &&
+      typeof item.content === "string" &&
+      item.content.trim()
+    ) {
+      items.push({ ...ref, status: "ok", content: item.content });
+    } else {
+      items.push({
+        ...ref,
+        status: item.status === "not_found" ? "not_found" : "error",
+      });
+    }
   }
-
-  const returnedDocumentId =
-    typeof raw?.documentId === "string" ? raw.documentId.trim() : "";
-  if (returnedDocumentId && returnedDocumentId !== input.documentId) {
-    throw new Error(
-      "Custom HTTP chunk response returned mismatched documentId",
-    );
-  }
-
-  const content = typeof raw?.content === "string" ? raw.content.trim() : "";
-  if (!content) {
-    throw new Error("Custom HTTP chunk not found (404)");
-  }
-
-  return {
-    chunkId: input.chunkId,
-    documentId: input.documentId,
-    content,
-    ...(typeof raw.title === "string" && raw.title.trim()
-      ? { title: raw.title.trim() }
-      : {}),
-    ...(typeof raw.sourceName === "string" && raw.sourceName.trim()
-      ? { sourceName: raw.sourceName.trim() }
-      : {}),
-    ...(typeof raw.chunkIndex === "number" && Number.isInteger(raw.chunkIndex)
-      ? { chunkIndex: raw.chunkIndex }
-      : {}),
-    ...(isPlainObject(raw.metadata) ? { metadata: raw.metadata } : {}),
-  };
-}
-
-export async function downloadCustomHttpDocument(
-  input: ExternalDatasetDownloadDocumentInputType,
-  secrets: CustomHttpSecrets,
-  remoteDatasetId?: string,
-): Promise<ExternalDatasetDownloadDocumentResultType> {
-  if (!remoteDatasetId?.trim()) {
-    throw new Error(
-      "remoteDatasetId is required for Custom HTTP document download",
-    );
-  }
-
-  const url = `${normalizeBaseUrl(secrets.baseUrl)}/datasets/${encodeURIComponent(remoteDatasetId)}/documents/${encodeURIComponent(input.documentId)}/download`;
-  const response = await fetch(url, {
-    method: "GET",
-    signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
-    headers: buildHeaders(secrets, false),
-  });
-
-  if (!response.ok) {
-    const errText = await response.text().catch(() => "");
-    throw new Error(
-      `Custom HTTP document download failed (${response.status}): ${errText.slice(0, 300) || response.statusText}`,
-    );
-  }
-
-  const buffer = await readBoundedBinary(
-    response,
-    MAX_EXTERNAL_DATASET_DOWNLOAD_FILE_BYTES,
-  );
-  if (buffer.byteLength === 0) {
-    throw new Error("Downloaded Custom HTTP file is empty");
-  }
-
-  const filename = parseFilenameFromDisposition(
-    response.headers.get("content-disposition"),
-  );
-  const rawMime = response.headers.get("content-type")?.split(";")[0]?.trim();
-
-  return {
-    documentId: input.documentId,
-    ...(filename ? { filename } : {}),
-    ...(rawMime ? { mimeType: rawMime.slice(0, 200) } : {}),
-    contentBase64: buffer.toString("base64"),
-  };
+  return { items };
 }

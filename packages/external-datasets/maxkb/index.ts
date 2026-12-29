@@ -3,8 +3,7 @@ import {
   defineExternalDatasetManifest,
 } from "@fastgpt-plugin/sdk-factory";
 import {
-  downloadMaxKBDocument,
-  getMaxKBChunk,
+  getMaxKBChunks,
   getMaxKBDocument,
   inputSchema,
   listMaxKBDatasets,
@@ -40,9 +39,7 @@ export default defineExternalDataset({
     listDatasets: (input, ctx) => listMaxKBDatasets(input, ctx.secrets),
     getDocument: (input, ctx) =>
       getMaxKBDocument(input, ctx.secrets, ctx.remoteDatasetId),
-    getChunk: (input, ctx) =>
-      getMaxKBChunk(input, ctx.secrets, ctx.remoteDatasetId),
-    downloadDocument: (input, ctx) =>
-      downloadMaxKBDocument(input, ctx.secrets, ctx.remoteDatasetId),
+    getChunks: (input, ctx) =>
+      getMaxKBChunks(input, ctx.secrets, ctx.remoteDatasetId),
   },
 });

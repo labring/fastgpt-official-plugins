@@ -15,6 +15,7 @@
   "devDependencies": {
     "@fastgpt-plugin/cli": "catalog:",
     "@fastgpt-plugin/sdk-factory": "catalog:",
+    "@fastgpt/external-dataset-chunks": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:",
     "zod": "catalog:"

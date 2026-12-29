@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  downloadDifyDocument,
-  getDifyChunk,
+  getDifyChunks,
   getDifyDocument,
   listDifyDatasets,
   searchDifyDataset,
@@ -159,128 +158,118 @@ describe("dify external dataset plugin", () => {
     });
   });
 
-  it("fetches single segment via getDifyChunk and appends answer", async () => {
-    const fetchMock = vi.fn().mockImplementation(
-      async () =>
-        new Response(
-          JSON.stringify({
-            data: {
-              id: "seg-1",
-              document_id: "doc-1",
-              position: 3,
-              content: "Live chunk body",
-              answer: "Live answer",
-              keywords: ["live"],
-            },
-          }),
-          { status: 200 },
-        ),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const chunk = await getDifyChunk(
-      { documentId: "doc-1", chunkId: "seg-1" },
-      secrets,
-      "kb-1",
-    );
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "https://api.dify.ai/v1/datasets/kb-1/documents/doc-1/segments/seg-1",
-    );
-    expect(chunk).toEqual({
-      chunkId: "seg-1",
-      documentId: "doc-1",
-      content: "Live chunk body\n\nLive answer",
-      chunkIndex: 3,
-      metadata: { keywords: ["live"] },
-    });
-  });
-
-  it("downloads original file via /download without forwarding Bearer token to external storage origin", async () => {
-    const fetchMock = vi
+  it("keeps valid Q&A and isolates missing, wrong-identity and failed segments", async () => {
+    const request = vi
       .fn()
       .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            url: "https://storage.example.com/signed/guide.pdf?sig=abc",
-          }),
-          { status: 200 },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response(Buffer.from("%PDF-1.7-dify"), {
-          status: 200,
-          headers: {
-            "content-type": "application/pdf",
-            "content-disposition": 'attachment; filename="guide.pdf"',
+        Response.json({
+          data: {
+            id: "a",
+            document_id: "doc",
+            content: "Question",
+            answer: "Answer",
           },
         }),
-      );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const file = await downloadDifyDocument(
-      { documentId: "doc-1" },
-      secrets,
-      "kb-1",
-    );
-    expect(file).toEqual({
-      documentId: "doc-1",
-      filename: "guide.pdf",
-      mimeType: "application/pdf",
-      contentBase64: Buffer.from("%PDF-1.7-dify").toString("base64"),
-    });
-    expect(fetchMock.mock.calls[1]?.[1]?.headers).toBeUndefined();
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(
+        Response.json({ data: { id: "wrong", content: "wrong segment" } }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 403 }));
+    vi.stubGlobal("fetch", request);
+    const refs = ["a", "b", "c", "d"].map((chunkId) => ({
+      documentId: "doc",
+      chunkId,
+    }));
+    const { items } = await getDifyChunks({ items: refs }, secrets, "kb-1");
+    expect(items).toEqual([
+      { ...refs[0], status: "ok", content: "Question\n\nAnswer" },
+      { ...refs[1], status: "not_found" },
+      { ...refs[2], status: "error" },
+      { ...refs[3], status: "error" },
+    ]);
+    expect(request).toHaveBeenCalledTimes(4);
   });
 
-  it("falls back to /upload-file when /download returns 404", async () => {
-    const fetchMock = vi
+  it.each([
+    404, 405,
+  ])("resolves a signed URL via upload-file only on %s without fetching the file", async (status) => {
+    const request = vi
       .fn()
-      .mockResolvedValueOnce(new Response("not found", { status: 404 }))
+      .mockResolvedValueOnce(Response.json({ data: [] }))
+      .mockResolvedValueOnce(new Response(null, { status }))
       .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            download_url: "/files/raw-doc",
-            name: "fallback.txt",
-            mime_type: "text/plain",
-          }),
-          { status: 200 },
-        ),
-      )
+        Response.json({ download_url: "/files/report?sig=test" }),
+      );
+    vi.stubGlobal("fetch", request);
+    const res = await getDifyDocument({ documentId: "doc-1" }, secrets, "kb-1");
+    expect(res).toMatchObject({
+      kind: "chunks",
+      sourceUrl: "https://api.dify.ai/files/report?sig=test",
+    });
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(request.mock.calls[2]?.[0]).toMatch(/upload-file$/);
+  });
+
+  it("uses a redirect target as a browser link and does not follow it", async () => {
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ data: [] }))
       .mockResolvedValueOnce(
-        new Response("hello dify", {
-          status: 200,
-          headers: { "content-type": "text/plain; charset=utf-8" },
+        new Response(null, {
+          status: 302,
+          headers: { Location: "https://files.example/doc" },
         }),
       );
-    vi.stubGlobal("fetch", fetchMock);
-
-    const file = await downloadDifyDocument(
-      { documentId: "doc-1" },
-      secrets,
-      "kb-1",
-    );
-    expect(String(fetchMock.mock.calls[2]?.[0])).toBe(
-      "https://api.dify.ai/files/raw-doc",
-    );
-    expect(fetchMock.mock.calls[2]?.[1]?.headers).toEqual({
-      Authorization: "Bearer dataset-secret",
-    });
-    expect(file).toEqual({
-      documentId: "doc-1",
-      filename: "fallback.txt",
-      mimeType: "text/plain",
-      contentBase64: Buffer.from("hello dify").toString("base64"),
-    });
+    vi.stubGlobal("fetch", request);
+    expect(
+      await getDifyDocument({ documentId: "doc" }, secrets, "kb-1"),
+    ).toMatchObject({ sourceUrl: "https://files.example/doc" });
+    expect(request.mock.calls[1]?.[1]?.redirect).toBe("manual");
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it("throws a clear version/availability error when both /download and /upload-file return 404", async () => {
-    const fetchMock = vi
+  it.each([
+    401, 403, 500,
+  ])("preserves preview on %s and skips the legacy route", async (status) => {
+    const request = vi
       .fn()
-      .mockResolvedValueOnce(new Response("not found", { status: 404 }))
-      .mockResolvedValueOnce(new Response("not found", { status: 404 }));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(
-      downloadDifyDocument({ documentId: "doc-1" }, secrets, "kb-1"),
-    ).rejects.toThrow(/1\.13\.3\+/);
+      .mockResolvedValueOnce(
+        Response.json({ data: [{ id: "one", content: "text" }] }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status }));
+    vi.stubGlobal("fetch", request);
+    const res = await getDifyDocument({ documentId: "doc" }, secrets, "kb-1");
+    expect(res).toMatchObject({
+      kind: "chunks",
+      chunks: [{ content: "text" }],
+    });
+    expect(res).not.toHaveProperty("sourceUrl");
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+  it("reads a full batch with four concurrent requests and keeps the input order", async () => {
+    let active = 0;
+    let peak = 0;
+    const request = vi.fn(async (url: string) => {
+      active++;
+      peak = Math.max(peak, active);
+      const id = url.split("/").at(-1);
+      await new Promise((resolve) =>
+        setTimeout(resolve, id === "first" ? 5 : 0),
+      );
+      active--;
+      return Response.json({ data: { id, content: id } });
+    });
+    vi.stubGlobal("fetch", request);
+    const items = Array.from({ length: 100 }, (_, i) => ({
+      documentId: "doc",
+      chunkId: i === 0 ? "first" : String(i),
+    }));
+    const result = await getDifyChunks({ items }, secrets, "kb");
+    expect(peak).toBe(4);
+    expect(request).toHaveBeenCalledTimes(100);
+    expect(result.items).toEqual(
+      items.map((item) => ({ ...item, status: "ok", content: item.chunkId })),
+    );
   });
 });

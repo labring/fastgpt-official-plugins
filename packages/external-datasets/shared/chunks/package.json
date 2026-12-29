@@ -1,0 +1,10 @@
+{
+  "name": "@fastgpt/external-dataset-chunks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "devDependencies": {
+    "@fastgpt-plugin/sdk-factory": "catalog:"
+  }
+}

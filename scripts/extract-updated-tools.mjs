@@ -47,11 +47,16 @@ function collectUpdatedTools(changedFiles) {
 
     if (!isOfficialPluginPath) continue;
 
-    const pluginPath = `packages/${category}/${pluginName}`;
-    const packageJsonPath = path.join(root, pluginPath, "package.json");
-
-    if (fs.existsSync(packageJsonPath)) {
-      updatedTools.add(pluginPath);
+    const names = filePath.startsWith(
+      "packages/external-datasets/shared/chunks/",
+    )
+      ? fs.readdirSync(path.join(root, "packages", category))
+      : [pluginName];
+    for (const name of names) {
+      const pluginPath = `packages/${category}/${name}`;
+      if (fs.existsSync(path.join(root, pluginPath, "package.json"))) {
+        updatedTools.add(pluginPath);
+      }
     }
   }
 

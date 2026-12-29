@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  downloadMaxKBDocument,
-  getMaxKBChunk,
+  getMaxKBChunks,
   getMaxKBDocument,
   listMaxKBDatasets,
   searchMaxKBDataset,
@@ -69,6 +68,9 @@ describe("maxkb external dataset plugin", () => {
 
     const res = await searchMaxKBDataset({ query: "deploy" }, secrets, "mk-1");
     expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(fetchMock.mock.calls[0]?.[1]?.headers.Authorization).toBe(
+      "Bearer maxkb-token",
+    );
     expect(res.chunks).toEqual([
       {
         id: "p-1",
@@ -77,7 +79,7 @@ describe("maxkb external dataset plugin", () => {
         content: "Deploy MaxKB with Docker.",
         sourceName: "install.pdf",
         score: 0.85,
-        metadata: { documentId: "doc-1" },
+        metadata: {},
       },
     ]);
   });
@@ -133,7 +135,14 @@ describe("maxkb external dataset plugin", () => {
       new Response(
         JSON.stringify({
           code: 200,
-          data: [{ id: "p-v1", paragraph: "MaxKB v1 PUT", similarity: 0.8 }],
+          data: [
+            {
+              id: "p-v1",
+              document_id: "doc-v1",
+              paragraph: "MaxKB v1 PUT",
+              similarity: 0.8,
+            },
+          ],
         }),
         { status: 200 },
       ),
@@ -142,26 +151,31 @@ describe("maxkb external dataset plugin", () => {
     const v1Res = await searchMaxKBDataset({ query: "v1" }, v1Secrets, "ds-1");
     expect(v1Fetch).toHaveBeenCalledTimes(1);
     expect(v1Fetch.mock.calls[0]?.[1]?.method).toBe("PUT");
+    expect(v1Fetch.mock.calls[0]?.[1]?.headers.Authorization).toBe("v1-token");
     expect(String(v1Fetch.mock.calls[0]?.[0])).toContain(
       "/api/dataset/ds-1/hit_test",
     );
-    expect(v1Res.chunks[0]?.content).toBe("MaxKB v1 PUT");
+    expect(v1Res.chunks[0]).toMatchObject({
+      id: "p-v1",
+      documentId: "doc-v1",
+      content: "MaxKB v1 PUT",
+    });
 
     // 非方法不允许的业务异常（如知识库不存在或鉴权失败）不得重试 PUT
-    const nonMethodErrFetch = vi.fn().mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          code: 500,
-          message: "Knowledge base does not exist",
-        }),
-        { status: 200 },
-      ),
-    );
-    vi.stubGlobal("fetch", nonMethodErrFetch);
-    await expect(
-      searchMaxKBDataset({ query: "missing" }, secrets, "mk-missing"),
-    ).rejects.toThrow("Knowledge base does not exist");
-    expect(nonMethodErrFetch).toHaveBeenCalledTimes(1);
+    for (const message of [
+      "Knowledge base does not exist",
+      "Dataset 405 is not available",
+      "ModelMethodNotAllowed: embedding",
+    ]) {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ code: 500, message }));
+      vi.stubGlobal("fetch", fetchMock);
+      await expect(
+        searchMaxKBDataset({ query: "missing" }, secrets, "mk-missing"),
+      ).rejects.toThrow(message);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
   });
 
   it("fetches paginated paragraphs via getMaxKBDocument for admin tokens and rejects chat- keys", async () => {
@@ -288,11 +302,12 @@ describe("maxkb external dataset plugin", () => {
     expect(search.chunks).toEqual([
       {
         id: "para-1",
+        capabilities: { getChunks: false, getDocument: false },
         title: "Auth",
         content: "Use chat- API key.",
         sourceName: "auth.md",
         score: 0.91,
-        metadata: { documentId: "doc-v3", datasetId: "kb-v3" },
+        metadata: { datasetId: "kb-v3" },
       },
     ]);
   });
@@ -373,7 +388,7 @@ describe("maxkb external dataset plugin", () => {
     ]);
   });
 
-  it("fetches single paragraph via getMaxKBChunk for admin tokens and rejects chat- keys", async () => {
+  it("fetches single paragraph via getMaxKBChunks for admin tokens and rejects chat- keys", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -389,109 +404,57 @@ describe("maxkb external dataset plugin", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
 
-    const chunk = await getMaxKBChunk(
-      { documentId: "doc-1", chunkId: "p-1" },
+    const chunk = await getMaxKBChunks(
+      { items: [{ documentId: "doc-1", chunkId: "p-1" }] },
       secrets,
       "mk-1",
     );
     expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
       "http://maxkb.local:8080/admin/api/workspace/default/knowledge/mk-1/document/doc-1/paragraph/p-1",
     );
-    expect(chunk).toEqual({
-      chunkId: "p-1",
-      documentId: "doc-1",
-      title: "Install",
-      content: "Run docker compose up.",
-    });
+    expect(chunk.items).toEqual([
+      {
+        chunkId: "p-1",
+        documentId: "doc-1",
+        status: "ok",
+        content: "Run docker compose up.",
+      },
+    ]);
 
     const chatSecrets = secretSchema.parse({
       baseUrl: "http://maxkb.local:8080",
       apiKey: "chat-test-key",
     });
     await expect(
-      getMaxKBChunk(
-        { documentId: "doc-1", chunkId: "p-1" },
+      getMaxKBChunks(
+        { items: [{ documentId: "doc-1", chunkId: "p-1" }] },
         chatSecrets,
         "mk-1",
       ),
     ).rejects.toThrow("chat- API keys do not support paragraph detail reading");
   });
-
-  it("downloads original file via download_source_file for v2/v3 admin tokens and rejects chat- keys or v1", async () => {
+  it("does not return another document's paragraph and keeps the other results", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        new Response(Buffer.from("%PDF-1.6-maxkb"), {
-          status: 200,
-          headers: {
-            "content-type": "application/pdf",
-            "content-disposition":
-              "attachment; filename=%E6%89%8B%E5%86%8C.pdf",
-          },
+        Response.json({
+          code: 200,
+          data: { id: "p", document_id: "other", content: "wrong" },
         }),
       )
+      .mockResolvedValueOnce(Response.json({ code: 200, data: null }))
       .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            code: 500,
-            message:
-              "File not exist. Only manually uploaded documents are supported",
-          }),
-          {
-            status: 200,
-            headers: { "content-type": "application/json" },
-          },
-        ),
-      )
-      .mockResolvedValueOnce(
-        new Response("{}", {
-          status: 200,
-          headers: {
-            "content-type": "application/pdf",
-            "content-length": String(25 * 1024 * 1024),
-          },
-        }),
+        Response.json({ code: 200, data: { id: "ok", content: "fine" } }),
       );
     vi.stubGlobal("fetch", fetchMock);
-
-    const file = await downloadMaxKBDocument(
-      { documentId: "doc-1" },
-      secrets,
-      "mk-1",
-    );
-    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
-      "http://maxkb.local:8080/admin/api/workspace/default/knowledge/mk-1/document/doc-1/download_source_file",
-    );
-    expect(file).toEqual({
-      documentId: "doc-1",
-      filename: "手册.pdf",
-      mimeType: "application/pdf",
-      contentBase64: Buffer.from("%PDF-1.6-maxkb").toString("base64"),
-    });
-
-    await expect(
-      downloadMaxKBDocument({ documentId: "doc-web" }, secrets, "mk-1"),
-    ).rejects.toThrow("File not exist");
-
-    await expect(
-      downloadMaxKBDocument({ documentId: "doc-huge" }, secrets, "mk-1"),
-    ).rejects.toThrow("exceeds maximum allowed size");
-
-    const chatSecrets = secretSchema.parse({
-      baseUrl: "http://maxkb.local:8080",
-      apiKey: "chat-test-key",
-    });
-    await expect(
-      downloadMaxKBDocument({ documentId: "doc-1" }, chatSecrets, "mk-1"),
-    ).rejects.toThrow("chat- API keys do not support source file download");
-
-    const v1Secrets = secretSchema.parse({
-      baseUrl: "http://maxkb.local:8080",
-      apiKey: "admin-v1-token",
-      apiVersion: "v1",
-    });
-    await expect(
-      downloadMaxKBDocument({ documentId: "doc-1" }, v1Secrets, "mk-1"),
-    ).rejects.toThrow("MaxKB v1 API does not support source file download");
+    const items = ["p", "missing", "ok"].map((chunkId) => ({
+      documentId: "doc",
+      chunkId,
+    }));
+    expect((await getMaxKBChunks({ items }, secrets, "kb")).items).toEqual([
+      { ...items[0], status: "error" },
+      { ...items[1], status: "not_found" },
+      { ...items[2], status: "ok", content: "fine" },
+    ]);
   });
 });
