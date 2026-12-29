@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  downloadMaxKBDocument,
   getMaxKBChunk,
   getMaxKBDocument,
   listMaxKBDatasets,
@@ -333,5 +334,83 @@ describe("maxkb external dataset plugin", () => {
         "mk-1",
       ),
     ).rejects.toThrow("chat- API keys do not support paragraph detail reading");
+  });
+
+  it("downloads original file via download_source_file for v2/v3 admin tokens and rejects chat- keys or v1", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(Buffer.from("%PDF-1.6-maxkb"), {
+          status: 200,
+          headers: {
+            "content-type": "application/pdf",
+            "content-disposition":
+              "attachment; filename=%E6%89%8B%E5%86%8C.pdf",
+          },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 500,
+            message:
+              "File not exist. Only manually uploaded documents are supported",
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response("{}", {
+          status: 200,
+          headers: {
+            "content-type": "application/pdf",
+            "content-length": String(25 * 1024 * 1024),
+          },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const file = await downloadMaxKBDocument(
+      { documentId: "doc-1" },
+      secrets,
+      "mk-1",
+    );
+    expect(String(fetchMock.mock.calls[0]?.[0])).toBe(
+      "http://maxkb.local:8080/admin/api/workspace/default/knowledge/mk-1/document/doc-1/download_source_file",
+    );
+    expect(file).toEqual({
+      documentId: "doc-1",
+      filename: "手册.pdf",
+      mimeType: "application/pdf",
+      contentBase64: Buffer.from("%PDF-1.6-maxkb").toString("base64"),
+    });
+
+    await expect(
+      downloadMaxKBDocument({ documentId: "doc-web" }, secrets, "mk-1"),
+    ).rejects.toThrow("File not exist");
+
+    await expect(
+      downloadMaxKBDocument({ documentId: "doc-huge" }, secrets, "mk-1"),
+    ).rejects.toThrow("exceeds maximum allowed size");
+
+    const chatSecrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "chat-test-key",
+    });
+    await expect(
+      downloadMaxKBDocument({ documentId: "doc-1" }, chatSecrets, "mk-1"),
+    ).rejects.toThrow("chat- API keys do not support source file download");
+
+    const v1Secrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "admin-v1-token",
+      apiVersion: "v1",
+    });
+    await expect(
+      downloadMaxKBDocument({ documentId: "doc-1" }, v1Secrets, "mk-1"),
+    ).rejects.toThrow("MaxKB v1 API does not support source file download");
   });
 });
