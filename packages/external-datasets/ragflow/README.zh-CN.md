@@ -8,7 +8,7 @@
 
 | 插件版本 | 适配的 RAGFlow 版本 | 协议说明 |
 | --- | --- | --- |
-| `1.0.0` | RAGFlow `v0.13+` / `v0.16+` / `v0.17+`（HTTP API `/api/v1`） | 兼容新版单分块直查接口 `/chunks/{chunkId}`；当旧版 RAGFlow 返回 `404`/`405` 时自动回退为 `/chunks?id={chunkId}` 过滤查询并严格校验分块 ID 匹配 |
+| `1.0.0` | RAGFlow `v0.13+` ～ `v0.20+`（HTTP API `/api/v1`） | 兼容新版单分块直查接口 `/chunks/{chunkId}`；当 RAGFlow（如 `0.20.5`）返回 HTTP `404`/`405` 或 HTTP `200` + 业务码 `100`（`MethodNotAllowed 405` / `NotFound`）时自动回退为 `/chunks?id={chunkId}` 过滤查询并严格校验分块 ID 匹配 |
 
 > 若后续 RAGFlow 升级调整 `/api/v1` 协议，本插件将发布新版本适配；请按您实际部署的 RAGFlow 版本在插件市场中选择对应插件版本。
 

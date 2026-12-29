@@ -20,9 +20,9 @@ MaxKB 不同大版本及凭证类型的开放接口差异较大，请先对照�
 
 | 模式 | 接口路径 |
 | --- | --- |
-| **v2 / v3 管理员 Token** | 列表：`GET /admin/api/workspace/{workspaceId}/knowledge/{page}/{pageSize}?folder_id={workspaceId}`<br/>检索：`POST /admin/api/workspace/{workspaceId}/knowledge/{id}/hit_test`<br/>原文：`GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>单块：`GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{chunkId}`<br/>下载：`GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/download_source_file` |
+| **v2 / v3 管理员 Token** | 列表：`GET /admin/api/workspace/{workspaceId}/knowledge/{page}/{pageSize}?folder_id={workspaceId}`<br/>检索：`POST /admin/api/workspace/{workspaceId}/knowledge/{id}/hit_test`（v2.10+ / v3.0+；遇 v2 早期版本如 `2.4.1` 返回方法不允许时自动回退 `PUT`）<br/>原文：`GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>单块：`GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{chunkId}`<br/>下载：`GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/download_source_file` |
 | **v3 `chat-` API Key** | 列表：`POST /chat/api/v3/knowledge_mcp`（JSON-RPC `list_knowledge`，兼容 JSON 与 SSE 响应）<br/>检索：`POST /chat/api/v3/knowledge/{id}/retrieve` |
-| **v1 管理员模式** | 列表：`GET /api/dataset/{page}/{pageSize}`<br/>检索：`POST /api/dataset/{id}/hit_test`<br/>原文：`GET /api/dataset/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>单块：`GET /api/dataset/{id}/document/{docId}/paragraph/{chunkId}` |
+| **v1 管理员模式** | 列表：`GET /api/dataset/{page}/{pageSize}`<br/>检索：`PUT /api/dataset/{id}/hit_test`<br/>原文：`GET /api/dataset/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>单块：`GET /api/dataset/{id}/document/{docId}/paragraph/{chunkId}` |
 
 ## 配置说明
 

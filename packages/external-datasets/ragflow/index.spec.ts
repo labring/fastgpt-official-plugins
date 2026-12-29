@@ -240,6 +240,82 @@ describe("ragflow external dataset plugin", () => {
         "rf-1",
       ),
     ).rejects.toThrow("404");
+
+    // RAGFlow 0.20.5 单块路由返回 HTTP 200 + code=100 MethodNotAllowed 405 时自动回退到 ?id= 过滤查询
+    const envelope405FallbackFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 100,
+            message:
+              "<class 'werkzeug.exceptions.MethodNotAllowed'>: 405 Method Not Allowed: The method is not allowed for the requested URL.",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 0,
+            data: {
+              doc: { id: "doc-1", name: "manual.pdf" },
+              chunks: [{ id: "chunk-205", content: "RAGFlow 0.20.5 chunk" }],
+            },
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", envelope405FallbackFetch);
+    const chunk205 = await getRagFlowChunk(
+      { documentId: "doc-1", chunkId: "chunk-205" },
+      secrets,
+      "rf-1",
+    );
+    expect(envelope405FallbackFetch).toHaveBeenCalledTimes(2);
+    expect(chunk205).toEqual({
+      chunkId: "chunk-205",
+      documentId: "doc-1",
+      content: "RAGFlow 0.20.5 chunk",
+      sourceName: "manual.pdf",
+    });
+
+    // 非路由不支持错误（例如鉴权失败 code=109 或内部 code=100 异常）不得重试回退
+    const authErrFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 109, message: "Authentication error" }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", authErrFetch);
+    await expect(
+      getRagFlowChunk(
+        { documentId: "doc-1", chunkId: "chunk-9" },
+        secrets,
+        "rf-1",
+      ),
+    ).rejects.toThrow("Authentication error");
+    expect(authErrFetch).toHaveBeenCalledTimes(1);
+
+    const generic100Fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ code: 100, message: "Elasticsearch timeout" }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", generic100Fetch);
+    await expect(
+      getRagFlowChunk(
+        { documentId: "doc-1", chunkId: "chunk-9" },
+        secrets,
+        "rf-1",
+      ),
+    ).rejects.toThrow("Elasticsearch timeout");
+    expect(generic100Fetch).toHaveBeenCalledTimes(1);
   });
 
   it("downloads original binary file and detects RAGFlow HTTP 200 JSON error envelopes", async () => {

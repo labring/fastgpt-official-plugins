@@ -271,4 +271,16 @@ describe("dify external dataset plugin", () => {
       contentBase64: Buffer.from("hello dify").toString("base64"),
     });
   });
+
+  it("throws a clear version/availability error when both /download and /upload-file return 404", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("not found", { status: 404 }))
+      .mockResolvedValueOnce(new Response("not found", { status: 404 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      downloadDifyDocument({ documentId: "doc-1" }, secrets, "kb-1"),
+    ).rejects.toThrow(/1\.13\.3\+/);
+  });
 });

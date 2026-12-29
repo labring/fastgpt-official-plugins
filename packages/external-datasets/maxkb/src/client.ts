@@ -138,6 +138,39 @@ async function readBoundedBinary(
   return Buffer.concat(chunks, total);
 }
 
+class MaxKBApiError extends Error {
+  readonly httpStatus: number;
+  readonly apiCode: number | undefined;
+  readonly apiMessage: string | undefined;
+
+  constructor(
+    message: string,
+    options: {
+      httpStatus: number;
+      apiCode?: number | undefined;
+      apiMessage?: string | undefined;
+    },
+  ) {
+    super(message);
+    this.name = "MaxKBApiError";
+    this.httpStatus = options.httpStatus;
+    this.apiCode = options.apiCode;
+    this.apiMessage = options.apiMessage;
+  }
+}
+
+const isMaxKBMethodNotAllowedError = (err: unknown): boolean => {
+  if (!(err instanceof MaxKBApiError)) return false;
+  if (err.httpStatus === 405 || err.apiCode === 405) return true;
+  if (err.httpStatus === 200 && err.apiCode === 500) {
+    const msg = err.apiMessage ?? "";
+    return /method\s+["'“”]?[a-z]+["'“”]?\s+not\s+allowed|method\s+not\s+allowed|methodnotallowed|方法\s*["'“”]?[a-z]+["'“”]?\s*不被允许|不允许的请求方法|\b405\b/i.test(
+      msg,
+    );
+  }
+  return false;
+};
+
 async function requestMaxKBRaw<T>(
   secrets: MaxKBSecrets,
   path: string,
@@ -156,8 +189,9 @@ async function requestMaxKBRaw<T>(
 
   if (!response.ok) {
     const errText = await response.text().catch(() => "");
-    throw new Error(
+    throw new MaxKBApiError(
       `MaxKB API request failed (${response.status}): ${errText.slice(0, 300) || response.statusText}`,
+      { httpStatus: response.status, apiMessage: errText },
     );
   }
 
@@ -203,8 +237,13 @@ async function requestMaxKBAdmin<T>(
     envelope.code !== 200 &&
     envelope.code !== 0
   ) {
-    throw new Error(
+    throw new MaxKBApiError(
       `MaxKB API error (code=${envelope.code}): ${envelope.message || "Unknown error"}`,
+      {
+        httpStatus: 200,
+        apiCode: envelope.code,
+        apiMessage: envelope.message,
+      },
     );
   }
   return envelope.data as T;
@@ -472,15 +511,37 @@ export async function searchMaxKBDataset(
       ? `/api/dataset/${encodedId}/hit_test`
       : `/admin/api/workspace/${encodeURIComponent(workspaceId)}/knowledge/${encodedId}/hit_test`;
 
-  const raw = await requestMaxKBAdmin<MaxKBHitItem[]>(secrets, path, {
-    method: "POST",
-    body: JSON.stringify({
-      query_text: input.query,
-      top_number: 10,
-      similarity: 0,
-      search_mode: "embedding",
-    }),
+  const body = JSON.stringify({
+    query_text: input.query,
+    top_number: 10,
+    similarity: 0,
+    search_mode: "embedding",
   });
+
+  // MaxKB v1（v1.10.x）固定使用 PUT；v2 早期版本（如 2.4.1）使用 PUT，后续 v2.10+ 与 v3.0+ 改为 POST。
+  // v2 管理员模式优先发 POST，仅在明确返回 Method Not Allowed 时回退 PUT，避免对鉴权或其他业务异常误重试。
+  let raw: MaxKBHitItem[];
+  if (secrets.apiVersion === "v1") {
+    raw = await requestMaxKBAdmin<MaxKBHitItem[]>(secrets, path, {
+      method: "PUT",
+      body,
+    });
+  } else {
+    try {
+      raw = await requestMaxKBAdmin<MaxKBHitItem[]>(secrets, path, {
+        method: "POST",
+        body,
+      });
+    } catch (err) {
+      if (!isMaxKBMethodNotAllowedError(err)) {
+        throw err;
+      }
+      raw = await requestMaxKBAdmin<MaxKBHitItem[]>(secrets, path, {
+        method: "PUT",
+        body,
+      });
+    }
+  }
 
   return { chunks: mapHitsToChunks(Array.isArray(raw) ? raw : [], true) };
 }

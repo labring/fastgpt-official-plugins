@@ -20,9 +20,9 @@ Upstream capabilities vary across MaxKB major versions and credential types. Cho
 
 | Mode | MaxKB Endpoints |
 | --- | --- |
-| **v2 / v3 Admin Token** | List: `GET /admin/api/workspace/{workspaceId}/knowledge/{page}/{pageSize}?folder_id={workspaceId}`<br/>Search: `POST /admin/api/workspace/{workspaceId}/knowledge/{id}/hit_test`<br/>Document: `GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>Chunk: `GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{chunkId}`<br/>Download: `GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/download_source_file` |
+| **v2 / v3 Admin Token** | List: `GET /admin/api/workspace/{workspaceId}/knowledge/{page}/{pageSize}?folder_id={workspaceId}`<br/>Search: `POST /admin/api/workspace/{workspaceId}/knowledge/{id}/hit_test` (v2.10+ / v3.0+; automatically falls back to `PUT` on Method Not Allowed for earlier v2 releases such as `2.4.1`)<br/>Document: `GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>Chunk: `GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/paragraph/{chunkId}`<br/>Download: `GET /admin/api/workspace/{workspaceId}/knowledge/{id}/document/{docId}/download_source_file` |
 | **v3 `chat-` API Key** | List: `POST /chat/api/v3/knowledge_mcp` (JSON-RPC `list_knowledge`, supports both JSON and SSE responses)<br/>Search: `POST /chat/api/v3/knowledge/{id}/retrieve` |
-| **v1 Admin Mode** | List: `GET /api/dataset/{page}/{pageSize}`<br/>Search: `POST /api/dataset/{id}/hit_test`<br/>Document: `GET /api/dataset/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>Chunk: `GET /api/dataset/{id}/document/{docId}/paragraph/{chunkId}` |
+| **v1 Admin Mode** | List: `GET /api/dataset/{page}/{pageSize}`<br/>Search: `PUT /api/dataset/{id}/hit_test`<br/>Document: `GET /api/dataset/{id}/document/{docId}/paragraph/{page}/{pageSize}`<br/>Chunk: `GET /api/dataset/{id}/document/{docId}/paragraph/{chunkId}` |
 
 ## Configuration
 

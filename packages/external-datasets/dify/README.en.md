@@ -6,9 +6,10 @@ Read-only external dataset plugin (`externalDataset`) for Dify Knowledge Bases. 
 
 ## Version Compatibility
 
-| Plugin Version | Compatible Dify Versions | Protocol Notes |
-| --- | --- | --- |
-| `1.0.0` | Dify `v0.10+` / `v1.x` (Cloud `https://api.dify.ai/v1` and self-hosted) | Uses the Dify Knowledge Base Service API under `/v1/datasets/*`. Source file downloads call `/download` first and automatically fall back to legacy `/upload-file` on HTTP `404`/`405`. |
+| Plugin Version | Capability Scope | Compatible Dify Versions | Protocol Notes |
+| --- | --- | --- | --- |
+| `1.0.0` | Validation, listing, retrieval, chunk lookup, document preview | Dify `v0.10+` / `v1.x` (Cloud `https://api.dify.ai/v1` and self-hosted) | Uses the Dify Knowledge Base Service API under `/v1/datasets/*`. |
+| `1.0.0` | Source file download (`downloadDocument`) | **Verified on Dify `1.13.3+`** (unavailable on earlier releases such as `1.9.2`) | Calls `/download` first and automatically falls back to `/upload-file` on HTTP `404`/`405`; if both return `404`/`405`, reports that the document has no uploaded file or the Dify version does not expose file download. |
 
 > If a future Dify release introduces breaking API changes, a new plugin version will be published. Choose the plugin version in the Marketplace version dropdown that matches your deployed Dify version.
 

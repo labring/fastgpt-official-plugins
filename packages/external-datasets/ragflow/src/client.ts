@@ -357,6 +357,23 @@ type RagFlowSingleChunkData = {
   };
 };
 
+const isRagFlowDirectChunkRouteUnsupported = (envelope: {
+  code?: number;
+  message?: string;
+}): boolean => {
+  if (envelope.code === 404 || envelope.code === 405) return true;
+  if (envelope.code !== 100) return false;
+  const msg = envelope.message ?? "";
+  return (
+    /MethodNotAllowed|Method\s+Not\s+Allowed|The\s+method\s+is\s+not\s+allowed/i.test(
+      msg,
+    ) ||
+    /(?:NotFound|\b404\s+Not\s+Found\b|The\s+requested\s+URL\s+was\s+not\s+found)/i.test(
+      msg,
+    )
+  );
+};
+
 export async function getRagFlowChunk(
   input: ExternalDatasetGetChunkInputType,
   secrets: RagFlowSecrets,
@@ -374,6 +391,20 @@ export async function getRagFlowChunk(
   const encodedChunkId = encodeURIComponent(input.chunkId);
   const apiRoot = normalizeApiRoot(secrets.baseUrl);
 
+  const fetchFallbackByFilter = async () => {
+    // 兼容旧版 RAGFlow（如 0.20.5）：单块路由不可用时回退到列表过滤查询 `?id=<chunkId>`
+    const query = new URLSearchParams({
+      id: input.chunkId,
+      page: "1",
+      page_size: "1",
+    });
+    return requestRagFlow<RagFlowSingleChunkData>(
+      secrets,
+      `/datasets/${encodedDatasetId}/documents/${encodedDocumentId}/chunks?${query.toString()}`,
+      { method: "GET" },
+    );
+  };
+
   let data: RagFlowSingleChunkData | undefined;
   const directRes = await fetch(
     `${apiRoot}/datasets/${encodedDatasetId}/documents/${encodedDocumentId}/chunks/${encodedChunkId}`,
@@ -389,17 +420,7 @@ export async function getRagFlowChunk(
 
   if (directRes.status === 404 || directRes.status === 405) {
     await directRes.body?.cancel();
-    // 兼容旧版 RAGFlow：单块路由不可用时回退到列表过滤查询 `?id=<chunkId>`
-    const query = new URLSearchParams({
-      id: input.chunkId,
-      page: "1",
-      page_size: "1",
-    });
-    data = await requestRagFlow<RagFlowSingleChunkData>(
-      secrets,
-      `/datasets/${encodedDatasetId}/documents/${encodedDocumentId}/chunks?${query.toString()}`,
-      { method: "GET" },
-    );
+    data = await fetchFallbackByFilter();
   } else if (!directRes.ok) {
     const errText = await directRes.text().catch(() => "");
     throw new Error(
@@ -411,23 +432,22 @@ export async function getRagFlowChunk(
       message?: string;
       data?: RagFlowSingleChunkData;
     };
-    if (envelope.code !== 0) {
+    if (envelope.code === 0) {
+      data = envelope.data;
+    } else if (isRagFlowDirectChunkRouteUnsupported(envelope)) {
+      data = await fetchFallbackByFilter();
+    } else {
       throw new Error(
         `RAGFlow API error (code=${envelope.code}): ${envelope.message || "Unknown error"}`,
       );
     }
-    data = envelope.data;
   }
 
   const directChunk =
     data?.chunk && (!data.chunk.id || data.chunk.id === input.chunkId)
       ? data.chunk
       : undefined;
-  const fallbackChunk =
-    data?.chunks?.find((item) => item.id === input.chunkId) ??
-    (data?.chunks?.length === 1 && !data.chunks[0]?.id
-      ? data.chunks[0]
-      : undefined);
+  const fallbackChunk = data?.chunks?.find((item) => item.id === input.chunkId);
   const matched = directChunk ?? fallbackChunk;
   const content = matched?.content?.trim();
   if (!content) {

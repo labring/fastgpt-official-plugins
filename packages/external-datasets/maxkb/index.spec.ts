@@ -46,30 +46,29 @@ describe("maxkb external dataset plugin", () => {
   });
 
   it("executes hit_test and normalizes paragraph chunks", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockImplementation(
-        async () =>
-          new Response(
-            JSON.stringify({
-              code: 200,
-              data: [
-                {
-                  id: "p-1",
-                  title: "Install",
-                  paragraph: "Deploy MaxKB with Docker.",
-                  similarity: 0.85,
-                  document_name: "install.pdf",
-                  document_id: "doc-1",
-                },
-              ],
-            }),
-            { status: 200 },
-          ),
-      ),
+    const fetchMock = vi.fn().mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            code: 200,
+            data: [
+              {
+                id: "p-1",
+                title: "Install",
+                paragraph: "Deploy MaxKB with Docker.",
+                similarity: 0.85,
+                document_name: "install.pdf",
+                document_id: "doc-1",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
     );
+    vi.stubGlobal("fetch", fetchMock);
 
     const res = await searchMaxKBDataset({ query: "deploy" }, secrets, "mk-1");
+    expect(fetchMock.mock.calls[0]?.[1]?.method).toBe("POST");
     expect(res.chunks).toEqual([
       {
         id: "p-1",
@@ -81,6 +80,88 @@ describe("maxkb external dataset plugin", () => {
         metadata: { documentId: "doc-1" },
       },
     ]);
+  });
+
+  it("falls back to PUT on MaxKB v2.4.x Method Not Allowed, uses PUT directly on v1, and does not retry other errors", async () => {
+    // MaxKB 2.4.1 返回 HTTP 200 + code=500 方法不允许 -> 回退 PUT 成功
+    const v2FallbackFetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 500,
+            message: 'Method "POST" not allowed.',
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            code: 200,
+            data: [
+              {
+                id: "p-241",
+                paragraph: "MaxKB 2.4.1 hit_test via PUT",
+                similarity: 0.92,
+                document_id: "doc-241",
+              },
+            ],
+          }),
+          { status: 200 },
+        ),
+      );
+    vi.stubGlobal("fetch", v2FallbackFetch);
+
+    const v2Res = await searchMaxKBDataset(
+      { query: "orchid" },
+      secrets,
+      "mk-1",
+    );
+    expect(v2FallbackFetch).toHaveBeenCalledTimes(2);
+    expect(v2FallbackFetch.mock.calls[0]?.[1]?.method).toBe("POST");
+    expect(v2FallbackFetch.mock.calls[1]?.[1]?.method).toBe("PUT");
+    expect(v2Res.chunks[0]?.content).toBe("MaxKB 2.4.1 hit_test via PUT");
+
+    // MaxKB v1 固定直接发 PUT，不发 POST
+    const v1Secrets = secretSchema.parse({
+      baseUrl: "http://maxkb.local:8080",
+      apiKey: "v1-token",
+      apiVersion: "v1",
+    });
+    const v1Fetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          code: 200,
+          data: [{ id: "p-v1", paragraph: "MaxKB v1 PUT", similarity: 0.8 }],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", v1Fetch);
+    const v1Res = await searchMaxKBDataset({ query: "v1" }, v1Secrets, "ds-1");
+    expect(v1Fetch).toHaveBeenCalledTimes(1);
+    expect(v1Fetch.mock.calls[0]?.[1]?.method).toBe("PUT");
+    expect(String(v1Fetch.mock.calls[0]?.[0])).toContain(
+      "/api/dataset/ds-1/hit_test",
+    );
+    expect(v1Res.chunks[0]?.content).toBe("MaxKB v1 PUT");
+
+    // 非方法不允许的业务异常（如知识库不存在或鉴权失败）不得重试 PUT
+    const nonMethodErrFetch = vi.fn().mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          code: 500,
+          message: "Knowledge base does not exist",
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", nonMethodErrFetch);
+    await expect(
+      searchMaxKBDataset({ query: "missing" }, secrets, "mk-missing"),
+    ).rejects.toThrow("Knowledge base does not exist");
+    expect(nonMethodErrFetch).toHaveBeenCalledTimes(1);
   });
 
   it("fetches paginated paragraphs via getMaxKBDocument for admin tokens and rejects chat- keys", async () => {

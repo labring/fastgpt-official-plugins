@@ -8,7 +8,7 @@ Read-only external dataset plugin (`externalDataset`) for RAGFlow. It supports l
 
 | Plugin Version | Compatible RAGFlow Versions | Protocol Notes |
 | --- | --- | --- |
-| `1.0.0` | RAGFlow `v0.13+` / `v0.16+` / `v0.17+` (HTTP API `/api/v1`) | Calls `/chunks/{chunkId}` for direct chunk lookup and automatically falls back to `/chunks?id={chunkId}` with strict chunk ID verification on older RAGFlow versions returning HTTP `404`/`405`. |
+| `1.0.0` | RAGFlow `v0.13+` – `v0.20+` (HTTP API `/api/v1`) | Calls `/chunks/{chunkId}` for direct chunk lookup and automatically falls back to `/chunks?id={chunkId}` with strict chunk ID verification when RAGFlow (e.g. `0.20.5`) returns HTTP `404`/`405` or an HTTP `200` `code=100` `MethodNotAllowed`/`NotFound` envelope. |
 
 > If a future RAGFlow release introduces breaking `/api/v1` API changes, a new plugin version will be published. Choose the plugin version in the Marketplace version dropdown that matches your RAGFlow deployment.
 

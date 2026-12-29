@@ -405,19 +405,37 @@ export async function downloadDifyDocument(
     fallbackMimeType = payload.mime_type;
   } else if (primaryRes.status === 404 || primaryRes.status === 405) {
     await primaryRes.body?.cancel();
-    const legacyRes = await requestDify<{
+    const legacyRes = await fetch(
+      `${baseUrl}/datasets/${encodedDatasetId}/documents/${encodedDocumentId}/upload-file`,
+      {
+        method: "GET",
+        signal: AbortSignal.timeout(DEFAULT_FETCH_TIMEOUT_MS),
+        headers: {
+          Authorization: `Bearer ${secrets.apiKey}`,
+        },
+      },
+    );
+    if (legacyRes.status === 404 || legacyRes.status === 405) {
+      await legacyRes.body?.cancel();
+      throw new Error(
+        "Dify source file download is unavailable (404): neither /download nor /upload-file is available for this document. Ensure the document was created by file upload and your Dify instance supports Knowledge Base file download (verified on Dify 1.13.3+; unavailable on 1.9.2).",
+      );
+    }
+    if (!legacyRes.ok) {
+      const errText = await legacyRes.text().catch(() => "");
+      throw new Error(
+        `Dify API request failed (${legacyRes.status}): ${errText.slice(0, 300) || legacyRes.statusText}`,
+      );
+    }
+    const payload = (await legacyRes.json()) as {
       download_url?: string;
       url?: string;
       name?: string;
       mime_type?: string;
-    }>(
-      secrets,
-      `/datasets/${encodedDatasetId}/documents/${encodedDocumentId}/upload-file`,
-      { method: "GET" },
-    );
-    downloadUrl = legacyRes.download_url ?? legacyRes.url;
-    fallbackName = legacyRes.name;
-    fallbackMimeType = legacyRes.mime_type;
+    };
+    downloadUrl = payload.download_url ?? payload.url;
+    fallbackName = payload.name;
+    fallbackMimeType = payload.mime_type;
   } else {
     const errText = await primaryRes.text().catch(() => "");
     throw new Error(

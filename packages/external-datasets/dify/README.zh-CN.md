@@ -6,9 +6,10 @@
 
 ## 适用版本与协议兼容性
 
-| 插件版本 | 适配的 Dify 版本 | 协议说明 |
-| --- | --- | --- |
-| `1.0.0` | Dify `v0.10+` / `v1.x`（云端 `https://api.dify.ai/v1` 及自托管实例） | 依赖 Dify Knowledge Base Service API `/v1/datasets/*`；下载原始文件优先调用新版 `/download`，遇 `404`/`405` 自动回退至旧版 `/upload-file` |
+| 插件版本 | 能力范围 | 适配的 Dify 版本 | 协议说明 |
+| --- | --- | --- | --- |
+| `1.0.0` | 校验、列表、检索、分块读取、原文预览 | Dify `v0.10+` / `v1.x`（云端 `https://api.dify.ai/v1` 及自托管实例） | 依赖 Dify Knowledge Base Service API `/v1/datasets/*` |
+| `1.0.0` | 原始文件下载（`downloadDocument`） | **已实测通过 Dify `1.13.3+`**（Dify `1.9.2` 等较早版本不可用） | 优先调用新版 `/download`，遇 `404`/`405` 自动回退旧版 `/upload-file`；两者均返回 `404`/`405` 时提示当前文档无上传原件或 Dify 版本不支持文件下载接口 |
 
 > 若后续 Dify 升级破坏上述 API 契约，本插件将发布新的主/次版本适配；请根据您实际部署的 Dify 版本，在插件市场右上角版本选择器中选用对应的插件版本。
 
