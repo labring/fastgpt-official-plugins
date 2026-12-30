@@ -1,5 +1,5 @@
-import { parseStringPromise } from "xml2js";
 import { z } from "zod";
+import { fetchArxivFeed } from "../../../src/fetchArxivFeed";
 
 export const InputType = z.object({
   author: z.string(),
@@ -53,12 +53,12 @@ export async function tool(
 ): Promise<z.infer<typeof OutputType>> {
   const { author, maxResults, sortBy } = props;
   const url = `http://export.arxiv.org/api/query?search_query=au:${encodeURIComponent(author)}&max_results=${maxResults}&sortBy=${getSortBy(sortBy)}`;
-  const xml = await (await fetch(url)).text();
-  const json = await parseStringPromise(xml, { explicitArray: false });
-  const entries: ArxivEntry[] = json.feed.entry
-    ? Array.isArray(json.feed.entry)
-      ? json.feed.entry
-      : [json.feed.entry]
+  const json = await fetchArxivFeed(url);
+  const rawEntry = json.feed?.entry;
+  const entries: ArxivEntry[] = rawEntry
+    ? Array.isArray(rawEntry)
+      ? rawEntry
+      : [rawEntry]
     : [];
 
   const papers = entries.map((e) => ({

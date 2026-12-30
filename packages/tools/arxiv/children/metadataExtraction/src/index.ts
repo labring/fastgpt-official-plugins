@@ -1,5 +1,5 @@
-import { parseStringPromise } from "xml2js";
 import { z } from "zod";
+import { fetchArxivFeed } from "../../../src/fetchArxivFeed";
 
 export const InputType = z.object({
   arxivId: z.string(),
@@ -169,13 +169,12 @@ export async function tool(
 
   const url = `http://export.arxiv.org/api/query?id_list=${encodeURIComponent(cleanId)}`;
 
-  const xml = await (await fetch(url)).text();
-  const json = await parseStringPromise(xml, { explicitArray: false });
-
-  const entries: ArxivEntry[] = json.feed.entry
-    ? Array.isArray(json.feed.entry)
-      ? json.feed.entry
-      : [json.feed.entry]
+  const json = await fetchArxivFeed(url);
+  const rawEntry = json.feed?.entry;
+  const entries: ArxivEntry[] = rawEntry
+    ? Array.isArray(rawEntry)
+      ? rawEntry
+      : [rawEntry]
     : [];
 
   if (entries.length === 0) {

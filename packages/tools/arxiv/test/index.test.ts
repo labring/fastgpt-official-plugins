@@ -79,4 +79,62 @@ describe("arxiv toolset", () => {
     expect(keywordResult.papers).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(5);
   });
+
+  it("returns a clear rate-limit error on plain-text Rate exceeded. response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Rate exceeded.", { status: 200 })),
+    );
+
+    await expect(
+      toolSet
+        .getToolHandler("keywordSearch")
+        .handler(
+          { keyword: "attention", maxResults: 5, sortBy: "relevance" },
+          mockCtx,
+        ),
+    ).rejects.toThrow(/rate limit exceeded/i);
+  });
+
+  it("returns a clear rate-limit error on HTTP 429 response", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Too Many Requests", { status: 429 })),
+    );
+
+    await expect(
+      toolSet
+        .getToolHandler("arxivIDSearch")
+        .handler({ arxivId: "2301.00001" }, mockCtx),
+    ).rejects.toThrow(/rate limit exceeded/i);
+  });
+
+  it("returns HTTP status error on non-2xx responses", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("Service temporarily unavailable", { status: 503 }),
+      ),
+    );
+
+    await expect(
+      toolSet
+        .getToolHandler("abstractExtraction")
+        .handler({ arxivId: "2301.00001" }, mockCtx),
+    ).rejects.toThrow(/HTTP 503/);
+  });
+
+  it("returns a non-XML error instead of XML parser internals for unexpected plain text", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Maintenance notice", { status: 200 })),
+    );
+
+    await expect(
+      toolSet
+        .getToolHandler("metadataExtraction")
+        .handler({ arxivId: "2301.00001" }, mockCtx),
+    ).rejects.toThrow(/unexpected non-XML response/i);
+  });
 });
