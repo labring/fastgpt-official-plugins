@@ -730,6 +730,23 @@ describe("pdfPageCount", () => {
     expect(pdfPageCount(pdf)).toBe(25);
   });
 
+  test("ignores an object stream that inflates past the size cap", () => {
+    const objects = Buffer.concat([
+      Buffer.from("2 0 << /Type /Pages /Kids [] /Count 5 >>", "latin1"),
+      Buffer.alloc(16 * 1024 * 1024, 0x20),
+    ]);
+    const packed = deflateSync(objects);
+    const pdf = Buffer.concat([
+      Buffer.from(
+        `%PDF-1.5\n1 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode /Length ${packed.length} >>\nstream\n`,
+        "latin1",
+      ),
+      packed,
+      Buffer.from("\nendstream\nendobj\n%%EOF", "latin1"),
+    ]);
+    expect(pdfPageCount(pdf)).toBeUndefined();
+  });
+
   test("is undefined without a page tree", () => {
     expect(
       pdfPageCount(Buffer.from("%PDF-1.4\n%%EOF", "latin1")),

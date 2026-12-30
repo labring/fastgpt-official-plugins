@@ -32,6 +32,7 @@ export const OXR_BASE_URL = "https://free-oxr.somark.cn/api/v1";
 const OXR_HOST = "free-oxr.somark.cn";
 export const OXR_MAX_BYTES = 10 * 1024 * 1024;
 export const OXR_MAX_PAGES = 20;
+const PDF_OBJSTM_MAX_INFLATE_BYTES = 16 * 1024 * 1024;
 export const OXR_SUFFIXES: ReadonlySet<string> = new Set([
   ".pdf",
   ".png",
@@ -534,6 +535,7 @@ export function pdfPageCount(bytes: Uint8Array): number | undefined {
       );
       plain = inflateSync(packed, {
         finishFlush: zlibConstants.Z_SYNC_FLUSH,
+        maxOutputLength: PDF_OBJSTM_MAX_INFLATE_BYTES,
       }).toString("latin1");
     } catch {
       continue;
