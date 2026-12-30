@@ -1,26 +1,35 @@
-import axios from 'axios';
-import { Buffer } from 'buffer';
+import { Buffer } from "node:buffer";
 
 export async function downloadImage(url: string): Promise<Buffer> {
   try {
-    const response = await axios.get(url, {
-      responseType: 'arraybuffer',
-      timeout: 10000
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(10000),
     });
-    return Buffer.from(response.data);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return Buffer.from(await response.arrayBuffer());
   } catch (error) {
     console.error(`failed to download image: ${url}`, error);
     return Promise.reject(`failed to download image: ${url}`);
   }
 }
 
-export function getImageDimensions(buffer: Buffer): { width: number; height: number } {
+export function getImageDimensions(buffer: Buffer): {
+  width: number;
+  height: number;
+} {
   try {
     // PNG
-    if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+    if (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47
+    ) {
       return {
         width: buffer.readUInt32BE(16),
-        height: buffer.readUInt32BE(20)
+        height: buffer.readUInt32BE(20),
       };
     }
     // JPEG
@@ -32,7 +41,7 @@ export function getImageDimensions(buffer: Buffer): { width: number; height: num
           if (marker === 0xc0 || marker === 0xc2) {
             return {
               height: buffer.readUInt16BE(i + 5),
-              width: buffer.readUInt16BE(i + 7)
+              width: buffer.readUInt16BE(i + 7),
             };
           }
           i += 2 + buffer.readUInt16BE(i + 2);
@@ -43,42 +52,46 @@ export function getImageDimensions(buffer: Buffer): { width: number; height: num
     }
     // GIF
     if (
-      buffer.toString('ascii', 0, 6) === 'GIF87a' ||
-      buffer.toString('ascii', 0, 6) === 'GIF89a'
+      buffer.toString("ascii", 0, 6) === "GIF87a" ||
+      buffer.toString("ascii", 0, 6) === "GIF89a"
     ) {
       return {
         width: buffer.readUInt16LE(6),
-        height: buffer.readUInt16LE(8)
+        height: buffer.readUInt16LE(8),
       };
     }
     // BMP
     if (buffer[0] === 0x42 && buffer[1] === 0x4d) {
       return {
         width: buffer.readUInt32LE(18),
-        height: buffer.readUInt32LE(22)
+        height: buffer.readUInt32LE(22),
       };
     }
   } catch (error) {
-    console.warn('failed to get image dimensions, using default values', error);
+    console.warn("failed to get image dimensions, using default values", error);
   }
   return { width: 400, height: 300 };
 }
 
-export function getImageExtension(url: string): 'png' | 'jpg' | 'gif' | 'bmp' {
-  const ext = url.toLowerCase().split('.').pop() || '';
-  if (ext === 'jpg' || ext === 'jpeg') return 'jpg';
-  if (ext === 'gif') return 'gif';
-  if (ext === 'bmp') return 'bmp';
-  return 'png';
+export function getImageExtension(url: string): "png" | "jpg" | "gif" | "bmp" {
+  const ext = url.toLowerCase().split(".").pop() || "";
+  if (ext === "jpg" || ext === "jpeg") return "jpg";
+  if (ext === "gif") return "gif";
+  if (ext === "bmp") return "bmp";
+  return "png";
 }
 
-export function extractImageInfo(text: string): { alt: string; url: string } | null {
+export function extractImageInfo(
+  text: string,
+): { alt: string; url: string } | null {
   const match = /!\[([^\]]*)\]\(([^)]+)\)/.exec(text);
   if (match) return { alt: match[1], url: match[2] };
   return null;
 }
 
-export function extractLinkInfo(text: string): { text: string; url: string } | null {
+export function extractLinkInfo(
+  text: string,
+): { text: string; url: string } | null {
   const match = /\[([^\]]+)\]\(([^)]+)\)/.exec(text);
   if (match) return { text: match[1], url: match[2] };
   return null;
@@ -97,7 +110,7 @@ export function parseMarkdownLine(line: string): {
   if (titleMatch) {
     return {
       text: titleMatch[1].trim(),
-      style: { isTitle: titleMatch[0].split('#').length - 1 }
+      style: { isTitle: titleMatch[0].split("#").length - 1 },
     };
   }
 
@@ -105,7 +118,7 @@ export function parseMarkdownLine(line: string): {
   if (listMatch) {
     return {
       text: `• ${listMatch[1].trim()}`,
-      style: { isList: true }
+      style: { isList: true },
     };
   }
 
@@ -113,35 +126,38 @@ export function parseMarkdownLine(line: string): {
   if (quoteMatch) {
     return {
       text: quoteMatch[1].trim(),
-      style: { isQuote: true }
+      style: { isQuote: true },
     };
   }
 
   if (/^[-*_]{3,}\s*$/.test(line)) {
     return {
-      text: '',
-      style: { isHorizontalLine: true }
+      text: "",
+      style: { isHorizontalLine: true },
     };
   }
 
   return {
     text: line.trim(),
-    style: {}
+    style: {},
   };
 }
 
-export function parseMarkdownTable(tableBlock: string): { header: string[]; rows: string[][] } {
+export function parseMarkdownTable(tableBlock: string): {
+  header: string[];
+  rows: string[][];
+} {
   const lines = tableBlock
     .trim()
-    .split('\n')
-    .filter((line) => line.trim() !== '');
+    .split("\n")
+    .filter((line) => line.trim() !== "");
   const allRows: string[][] = [];
 
   for (const line of lines) {
     if (/^\s*\|[\s\-:|]+\|\s*$/.test(line.trim())) continue;
 
     const cells = line
-      .split('|')
+      .split("|")
       .slice(1, -1)
       .map((cell) => cell.trim());
 
@@ -154,7 +170,7 @@ export function parseMarkdownTable(tableBlock: string): { header: string[]; rows
   if (header.length > 0) {
     const headerLength = header.length;
     rows.forEach((row, index) => {
-      while (row.length < headerLength) row.push('');
+      while (row.length < headerLength) row.push("");
       rows[index] = row.slice(0, headerLength);
     });
   }
@@ -165,7 +181,7 @@ export function parseMarkdownTable(tableBlock: string): { header: string[]; rows
 export function calculateTextLines(text: string, columnWidth: number): number {
   if (!text) return 1;
   const charsPerLine = Math.floor(columnWidth * 2.5);
-  const lineBreaks = text.split('\n').length;
+  const lineBreaks = text.split("\n").length;
   const autoWrapLines = Math.ceil(text.length / charsPerLine);
   return Math.max(lineBreaks, autoWrapLines);
 }
@@ -173,7 +189,7 @@ export function calculateTextLines(text: string, columnWidth: number): number {
 export function calculateDisplaySize(
   originalWidth: number,
   originalHeight: number,
-  maxWidth: number = 600
+  maxWidth: number = 600,
 ): { width: number; height: number } {
   const aspectRatio = originalWidth / originalHeight;
 

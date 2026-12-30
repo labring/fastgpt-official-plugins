@@ -1,61 +1,69 @@
-import { z } from 'zod';
-import { uploadFile } from '../utils/uploadFile';
-import ExcelJS, { type Buffer as ExcelBuffer } from 'exceljs';
-import { Buffer } from 'buffer';
-import { OutputType } from './type';
+import { Buffer } from "node:buffer";
+import type ExcelJSTypes from "exceljs";
+import ExcelJS from "exceljs/dist/exceljs.min.js";
+import { z } from "zod";
+import { uploadFile } from "../utils/uploadFile";
 import {
+  calculateTextLines,
   downloadImage,
-  getImageDimensions,
   extractImageInfo,
+  getImageDimensions,
   parseMarkdownLine,
   parseMarkdownTable,
-  calculateTextLines
-} from './shared';
+} from "./shared";
+import type { OutputType } from "./type";
 
-function getExcelImageExtension(url: string): 'png' | 'jpeg' | 'gif' {
-  const ext = url.toLowerCase().split('.').pop() || '';
-  if (ext === 'jpg' || ext === 'jpeg') return 'jpeg';
-  if (ext === 'gif') return 'gif';
-  return 'png';
+type ExcelBuffer = ExcelJSTypes.Buffer;
+
+function getExcelImageExtension(url: string): "png" | "jpeg" | "gif" {
+  const ext = url.toLowerCase().split(".").pop() || "";
+  if (ext === "jpg" || ext === "jpeg") return "jpeg";
+  if (ext === "gif") return "gif";
+  return "png";
 }
 
 export const InputType = z.object({
-  markdown: z.string().describe('Markdown content to convert'),
-  filename: z.string().optional().describe('Custom filename without extension')
+  markdown: z.string().describe("Markdown content to convert"),
+  filename: z.string().optional().describe("Custom filename without extension"),
 });
 
 async function processLineWithImages(
   workbook: ExcelJS.Workbook,
   worksheet: ExcelJS.Worksheet,
   line: string,
-  currentRow: number
+  currentRow: number,
 ): Promise<number> {
   let remainingText = line;
   const imageRegex = /!\[([^\]]*)\]\(([^)]+)\)/g;
-  let match;
 
-  while ((match = imageRegex.exec(remainingText)) !== null) {
+  for (
+    let match = imageRegex.exec(remainingText);
+    match !== null;
+    match = imageRegex.exec(remainingText)
+  ) {
     const beforeText = remainingText.slice(0, match.index).trim();
     if (beforeText) {
       const { text, style } = parseMarkdownLine(beforeText);
       const cell = worksheet.getCell(currentRow, 1);
       cell.value = text;
       cell.font = {
-        name: 'Arial',
+        name: "Arial",
         size: style.isTitle ? 12 + (6 - style.isTitle) : 11,
         bold: !!style.isTitle,
-        italic: style.isQuote
+        italic: style.isQuote,
       };
       cell.alignment = {
-        vertical: 'top',
-        horizontal: 'left',
+        vertical: "top",
+        horizontal: "left",
         indent: style.isList ? 1 : 0,
-        wrapText: true
+        wrapText: true,
       };
       const column = worksheet.getColumn(1);
       const safeColumnWidth = column.width ?? 50;
       const lineCount = calculateTextLines(text, safeColumnWidth);
-      const rowHeight = style.isTitle ? Math.max(lineCount * 20, 25) : lineCount * 16;
+      const rowHeight = style.isTitle
+        ? Math.max(lineCount * 20, 25)
+        : lineCount * 16;
       worksheet.getRow(currentRow).height = rowHeight;
       currentRow++;
     }
@@ -78,27 +86,32 @@ async function processLineWithImages(
 
       const imageId = workbook.addImage({
         buffer: buffer as unknown as ExcelBuffer,
-        extension: getExcelImageExtension(url)
+        extension: getExcelImageExtension(url),
       });
 
       worksheet.addImage(imageId, {
         tl: { col: 0, row: currentRow - 1, nativeColOff: 0, nativeRowOff: 0 },
         ext: { width: displayWidth, height: displayHeight },
-        editAs: 'twoCell'
+        editAs: "twoCell",
       });
 
       const cell = worksheet.getCell(currentRow, 1);
-      cell.value = '';
-      cell.alignment = { vertical: 'middle', horizontal: 'center' };
-      worksheet.getRow(currentRow).height = Math.ceil(displayHeight / 0.75) + 10;
+      cell.value = "";
+      cell.alignment = { vertical: "middle", horizontal: "center" };
+      worksheet.getRow(currentRow).height =
+        Math.ceil(displayHeight / 0.75) + 10;
       currentRow++;
     } catch (error) {
       const cell = worksheet.getCell(currentRow, 1);
-      cell.value = '[image loading failed]';
-      cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      cell.value = "[image loading failed]";
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: "center",
+        wrapText: true,
+      };
       worksheet.getRow(currentRow).height = 20;
       currentRow++;
-      console.error('failed to handle image:', error);
+      console.error("failed to handle image:", error);
     }
 
     remainingText = remainingText.slice(match.index + match[0].length).trim();
@@ -110,21 +123,23 @@ async function processLineWithImages(
     const cell = worksheet.getCell(currentRow, 1);
     cell.value = text;
     cell.font = {
-      name: 'Arial',
+      name: "Arial",
       size: style.isTitle ? 12 + (6 - style.isTitle) : 11,
       bold: !!style.isTitle,
-      italic: style.isQuote
+      italic: style.isQuote,
     };
     cell.alignment = {
-      vertical: 'top',
-      horizontal: 'left',
+      vertical: "top",
+      horizontal: "left",
       indent: style.isList ? 1 : 0,
-      wrapText: true
+      wrapText: true,
     };
     const column = worksheet.getColumn(1);
     const safeColumnWidth = column.width ?? 50;
     const lineCount = calculateTextLines(text, safeColumnWidth);
-    const rowHeight = style.isTitle ? Math.max(lineCount * 20, 25) : lineCount * 16;
+    const rowHeight = style.isTitle
+      ? Math.max(lineCount * 20, 25)
+      : lineCount * 16;
     worksheet.getRow(currentRow).height = rowHeight;
     currentRow++;
   }
@@ -137,7 +152,7 @@ async function handleImageCell(
   worksheet: ExcelJS.Worksheet,
   imageInfo: { alt: string; url: string },
   row: number,
-  col: number
+  col: number,
 ): Promise<number> {
   try {
     const buffer = await downloadImage(imageInfo.url);
@@ -158,25 +173,29 @@ async function handleImageCell(
 
     const imageId = workbook.addImage({
       buffer: buffer as unknown as ExcelBuffer,
-      extension: getExcelImageExtension(imageInfo.url)
+      extension: getExcelImageExtension(imageInfo.url),
     });
 
     worksheet.addImage(imageId, {
       tl: { col, row: row - 1, nativeColOff: 11231231231, nativeRowOff: 0 },
       ext: { width: displayWidth, height: displayHeight },
-      editAs: 'twoCell'
+      editAs: "twoCell",
     });
 
     const cell = worksheet.getCell(row, col + 1);
-    cell.value = '';
-    cell.alignment = { vertical: 'middle', horizontal: 'center' };
+    cell.value = "";
+    cell.alignment = { vertical: "middle", horizontal: "center" };
 
     return Math.ceil(displayHeight / 0.75) + 10;
   } catch (error) {
-    console.error('failed to handle image:', error);
+    console.error("failed to handle image:", error);
     const cell = worksheet.getCell(row, col + 1);
-    cell.value = '[image loading failed]';
-    cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+    cell.value = "[image loading failed]";
+    cell.alignment = {
+      vertical: "middle",
+      horizontal: "center",
+      wrapText: true,
+    };
     return 20;
   }
 }
@@ -185,7 +204,7 @@ function handleTextCell(
   worksheet: ExcelJS.Worksheet,
   text: string,
   row: number,
-  col: number
+  col: number,
 ): number {
   const cell = worksheet.getCell(row, col + 1);
   const column = worksheet.getColumn(col + 1);
@@ -195,9 +214,9 @@ function handleTextCell(
   cell.value = text;
 
   cell.alignment = {
-    vertical: 'top',
-    horizontal: 'left',
-    wrapText: true
+    vertical: "top",
+    horizontal: "left",
+    wrapText: true,
   };
 
   const lineCount = calculateTextLines(text, safeColumnWidth);
@@ -206,35 +225,44 @@ function handleTextCell(
 
 async function createExcelFromMarkdown(markdown: string): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
-  const worksheet = workbook.addWorksheet('Markdown content');
+  const worksheet = workbook.addWorksheet("Markdown content");
 
   worksheet.columns = [{ width: 50 }];
 
   worksheet.pageSetup = {
-    orientation: 'portrait',
+    orientation: "portrait",
     fitToPage: true,
     fitToWidth: 1,
-    margins: { top: 0.8, right: 0.8, bottom: 0.8, left: 0.8, header: 0.3, footer: 0.3 }
+    margins: {
+      top: 0.8,
+      right: 0.8,
+      bottom: 0.8,
+      left: 0.8,
+      header: 0.3,
+      footer: 0.3,
+    },
   };
 
   let currentRow = 1;
 
-  const processedMarkdown = markdown.replace(/\n{2,}/g, '\n\n');
+  const processedMarkdown = markdown.replace(/\n{2,}/g, "\n\n");
   const blocks = processedMarkdown
-    .split('\n\n')
+    .split("\n\n")
     .map((block) => block.trim())
-    .filter((block) => block !== '');
+    .filter((block) => block !== "");
 
   for (const block of blocks) {
     const hasTableSeparator = /\|[\s\-:|]+\|/.test(block);
-    const isTable = block.includes('|') && hasTableSeparator;
+    const isTable = block.includes("|") && hasTableSeparator;
 
     if (isTable) {
       const { header, rows: tableRows } = parseMarkdownTable(block);
       if (header.length === 0) continue;
 
       const columnCount = header.length;
-      worksheet.columns = Array.from({ length: columnCount }, () => ({ width: 20 }));
+      worksheet.columns = Array.from({ length: columnCount }, () => ({
+        width: 20,
+      }));
 
       const headerRow = currentRow;
       for (const [colIdx, headerText] of header.entries()) {
@@ -243,11 +271,11 @@ async function createExcelFromMarkdown(markdown: string): Promise<Buffer> {
 
         const cell = worksheet.getCell(headerRow, colIdx + 1);
         cell.value = text;
-        cell.font = { name: 'Arial', size: 11, bold: true };
+        cell.font = { name: "Arial", size: 11, bold: true };
         cell.alignment = {
-          vertical: 'top',
-          horizontal: 'center',
-          wrapText: true
+          vertical: "top",
+          horizontal: "center",
+          wrapText: true,
         };
 
         const lineCount = calculateTextLines(text, column.width || 0);
@@ -268,12 +296,17 @@ async function createExcelFromMarkdown(markdown: string): Promise<Buffer> {
               worksheet,
               imageInfo,
               excelRow,
-              colIdx
+              colIdx,
             );
             maxRowHeight = Math.max(maxRowHeight, imgRowHeight);
           } else {
             const { text } = parseMarkdownLine(cellContent);
-            const textRowHeight = handleTextCell(worksheet, text, excelRow, colIdx);
+            const textRowHeight = handleTextCell(
+              worksheet,
+              text,
+              excelRow,
+              colIdx,
+            );
             maxRowHeight = Math.max(maxRowHeight, textRowHeight);
           }
         }
@@ -289,7 +322,7 @@ async function createExcelFromMarkdown(markdown: string): Promise<Buffer> {
         maxTextLength = Math.max(maxTextLength, headerText.length);
 
         tableRows.forEach((rowData) => {
-          const cellText = parseMarkdownLine(rowData[colIdx] || '').text;
+          const cellText = parseMarkdownLine(rowData[colIdx] || "").text;
           maxTextLength = Math.max(maxTextLength, cellText.length);
         });
 
@@ -299,12 +332,17 @@ async function createExcelFromMarkdown(markdown: string): Promise<Buffer> {
       currentRow = contentStartRow + tableRows.length + 1;
     } else {
       const lines = block
-        .split('\n')
+        .split("\n")
         .map((line) => line.trim())
-        .filter((line) => line !== '');
+        .filter((line) => line !== "");
 
       for (const line of lines) {
-        currentRow = await processLineWithImages(workbook, worksheet, line, currentRow);
+        currentRow = await processLineWithImages(
+          workbook,
+          worksheet,
+          line,
+          currentRow,
+        );
       }
 
       if (blocks.indexOf(block) !== blocks.length - 1) {
@@ -318,7 +356,7 @@ async function createExcelFromMarkdown(markdown: string): Promise<Buffer> {
     if (column) {
       let maxLength = 20;
       column.eachCell({ includeEmpty: false }, (cell) => {
-        const cellValue = cell.value?.toString() || '';
+        const cellValue = cell.value?.toString() || "";
         maxLength = Math.max(maxLength, cellValue.length);
       });
       column.width = Math.min(maxLength * 1.1, 60);
@@ -331,20 +369,27 @@ async function createExcelFromMarkdown(markdown: string): Promise<Buffer> {
 
 export async function xlsxTool(
   input: z.infer<typeof InputType>,
-  ctx?: Parameters<typeof uploadFile>[1]
+  ctx?: Parameters<typeof uploadFile>[1],
 ): Promise<z.infer<typeof OutputType>> {
   const { markdown, filename } = input;
   try {
     const xlsxBuffer = await createExcelFromMarkdown(markdown);
-    const finalFilename = filename ? `${filename}.xlsx` : `markdown-to-excel.xlsx`;
-    const result = await uploadFile({
-      buffer: xlsxBuffer,
-      defaultFilename: finalFilename
-    }, ctx);
+    const finalFilename = filename
+      ? `${filename}.xlsx`
+      : `markdown-to-excel.xlsx`;
+    const result = await uploadFile(
+      {
+        buffer: xlsxBuffer,
+        defaultFilename: finalFilename,
+      },
+      ctx,
+    );
 
     return { url: result.accessUrl };
   } catch (error) {
-    console.error('failed to generate excel:', error);
-    return Promise.reject(`failed to generate excel: ${(error as Error).message}`);
+    console.error("failed to generate excel:", error);
+    return Promise.reject(
+      `failed to generate excel: ${(error as Error).message}`,
+    );
   }
 }

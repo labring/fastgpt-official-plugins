@@ -1,4 +1,6 @@
-# 数据库连接 (Database Connection)
+# 数据库连接 (Database Connection)（已弃用）
+
+> **已弃用**：该插件已弃用，后续不再维护和更新，请改用 `dbops`。
 
 FastGPT 官方通用数据库连接与 SQL 执行工具，支持主流关系型数据库（MySQL、PostgreSQL、Microsoft SQL Server）。通过将数据库查询能力无缝接入 FastGPT 工作流，智能体能够根据用户意图自动生成并执行 SQL 语句，实现业务数据的自动化检索、多维分析与智能总结。
 

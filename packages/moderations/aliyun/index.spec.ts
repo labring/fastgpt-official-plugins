@@ -1,30 +1,38 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { checkText, secretSchema } from "./src/moderation";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  buildAcs3SignedHeaders,
+  checkText,
+  secretSchema,
+} from "./src/moderation";
 
-const mocks = vi.hoisted(() => ({ request: vi.fn(), config: vi.fn() }));
-vi.mock("@alicloud/green20220302", () => ({
-  default: class {
-    constructor(config: unknown) {
-      mocks.config(config);
-    }
-    textModerationPlusWithOptions = mocks.request;
-  },
-  TextModerationPlusRequest: class {
-    constructor(data: object) {
-      Object.assign(this, data);
-    }
-  },
-}));
+const fetchMock = vi.fn();
 
 const secrets = secretSchema.parse({
   accessKeyId: "test-id",
   accessKeySecret: "test-secret",
 });
-const response = (riskLevel: string, result: object[] = []) => ({
-  statusCode: 200,
-  body: { code: 200, requestId: "request-1", data: { riskLevel, result } },
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(body === undefined ? "" : JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+const response = (riskLevel: string, result: object[] = []) =>
+  jsonResponse({
+    Code: 200,
+    RequestId: "request-1",
+    Data: { RiskLevel: riskLevel, Result: result },
+  });
+
+beforeEach(() => {
+  fetchMock.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
 });
-beforeEach(() => vi.resetAllMocks());
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("Alibaba Cloud TextModerationPlus", () => {
   it.each<[string, string]>([
@@ -33,45 +41,74 @@ describe("Alibaba Cloud TextModerationPlus", () => {
     ["medium", "suspected"],
     ["high", "block"],
   ])("maps %s to %s", async (risk, verdict) => {
-    mocks.request.mockResolvedValue(response(risk));
+    fetchMock.mockResolvedValue(response(risk));
     expect(await checkText({ content: "text" }, secrets)).toMatchObject({
       verdict,
       requestId: "request-1",
     });
   });
 
-  it("sends credentials only to the regional endpoint and forwards content and dataId", async () => {
-    mocks.request.mockResolvedValue(response("none"));
-    await checkText({ content: "hello", dataId: "text-1" }, secrets);
-    expect(mocks.config).toHaveBeenCalledWith(
-      expect.objectContaining({
-        endpoint: "green-cip.cn-shanghai.aliyuncs.com",
-        protocol: "HTTPS",
-      }),
+  it("sends ACS3-signed POST only to the regional endpoint and forwards content, dataId, and STS token", async () => {
+    fetchMock.mockResolvedValue(response("none"));
+    const withSts = secretSchema.parse({
+      accessKeyId: "test-id",
+      accessKeySecret: "test-secret",
+      securityToken: "sts-token-1",
+    });
+
+    await checkText({ content: "hello", dataId: "text-1" }, withSts);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe("https://green-cip.cn-shanghai.aliyuncs.com/");
+    expect(init.method).toBe("POST");
+    expect(init.signal).toBeDefined();
+
+    const headers = init.headers as Record<string, string>;
+    expect(headers.host).toBe("green-cip.cn-shanghai.aliyuncs.com");
+    expect(headers["x-acs-action"]).toBe("TextModerationPlus");
+    expect(headers["x-acs-version"]).toBe("2022-03-02");
+    expect(headers["x-acs-security-token"]).toBe("sts-token-1");
+    expect(headers.authorization).toMatch(
+      /^ACS3-HMAC-SHA256 Credential=test-id,SignedHeaders=content-type;host;x-acs-action;x-acs-content-sha256;x-acs-date;x-acs-security-token;x-acs-signature-nonce;x-acs-version,Signature=[0-9a-f]{64}$/,
     );
-    expect(mocks.request).toHaveBeenCalledWith(
-      expect.objectContaining({
-        service: "llm_query_moderation",
-        serviceParameters: JSON.stringify({
-          content: "hello",
-          dataId: "text-1",
-        }),
-      }),
-      expect.objectContaining({ autoretry: false, readTimeout: 10000 }),
+
+    const parsedForm = new URLSearchParams(String(init.body));
+    expect(parsedForm.get("Service")).toBe("llm_query_moderation");
+    expect(parsedForm.get("ServiceParameters")).toBe(
+      JSON.stringify({ content: "hello", dataId: "text-1" }),
     );
   });
 
-  it("preserves multiple native labels, zero confidence, custom keywords and positions", async () => {
-    mocks.request.mockResolvedValue(
+  it("produces an ACS3-HMAC-SHA256 signature matching Alibaba Cloud OpenAPI v3", () => {
+    const body =
+      "Service=llm_query_moderation&ServiceParameters=%7B%22content%22%3A%22%E4%BD%A0%E5%A5%BD%20world!%20(test)%20*~%22%2C%22dataId%22%3A%22id-1%22%7D";
+    const headers = buildAcs3SignedHeaders({
+      host: "green-cip.cn-shanghai.aliyuncs.com",
+      body,
+      accessKeyId: "test-ak",
+      accessKeySecret: "test-sk",
+      securityToken: "sts-token-xyz",
+      date: "2026-12-25T08:00:00Z",
+      nonce: "0123456789abcdef0123456789abcdef",
+    });
+
+    expect(headers.authorization).toBe(
+      "ACS3-HMAC-SHA256 Credential=test-ak,SignedHeaders=content-type;host;x-acs-action;x-acs-content-sha256;x-acs-date;x-acs-security-token;x-acs-signature-nonce;x-acs-version,Signature=be10cf97c4f98b3def84b0da8890bf7916c1e8aa130a978ae8ab89259bf00a33",
+    );
+  });
+
+  it("preserves multiple native labels, zero confidence, custom keywords and positions (PascalCase wire format)", async () => {
+    fetchMock.mockResolvedValue(
       response("high", [
         {
-          label: "porn",
-          confidence: 99.2,
-          riskWords: "one,two",
-          riskPositions: [{ riskWord: "one" }],
-          customizedHit: [{ keyWords: "three,two" }],
+          Label: "porn",
+          Confidence: 99.2,
+          RiskWords: "one,two",
+          RiskPositions: [{ RiskWord: "one" }],
+          CustomizedHit: [{ KeyWords: "three,two" }],
         },
-        { label: "new_label", confidence: 0 },
+        { Label: "new_label", Confidence: 0 },
       ]),
     );
     const result = await checkText({ content: "text" }, secrets);
@@ -87,8 +124,8 @@ describe("Alibaba Cloud TextModerationPlus", () => {
   });
 
   it("omits a safe marker and does not invent confidence", async () => {
-    mocks.request.mockResolvedValue(
-      response("low", [{ label: "nonLabel" }, { label: "politics" }]),
+    fetchMock.mockResolvedValue(
+      response("low", [{ Label: "nonLabel" }, { Label: "politics" }]),
     );
     expect((await checkText({ content: "text" }, secrets)).hits).toEqual([
       { label: "politics", providerLabel: "politics", keywords: [] },
@@ -97,11 +134,11 @@ describe("Alibaba Cloud TextModerationPlus", () => {
 
   it.each([
     undefined,
-    { code: 200 },
-    { code: 200, data: { riskLevel: "unknown" } },
-    { code: 403, message: "private credentials" },
+    { Code: 200 },
+    { Code: 200, Data: { RiskLevel: "unknown" } },
+    { Code: 403, Message: "private credentials" },
   ])("returns error for missing, invalid or unsuccessful responses", async (body) => {
-    mocks.request.mockResolvedValue({ statusCode: 200, body });
+    fetchMock.mockResolvedValue(jsonResponse(body, 200));
     expect(await checkText({ content: "text" }, secrets)).toMatchObject({
       verdict: "error",
       hits: [],
@@ -109,8 +146,8 @@ describe("Alibaba Cloud TextModerationPlus", () => {
     });
   });
 
-  it("does not expose SDK exceptions, credentials, or submitted text", async () => {
-    mocks.request.mockRejectedValue(new Error("test-secret private user text"));
+  it("does not expose exceptions, credentials, or submitted text", async () => {
+    fetchMock.mockRejectedValue(new Error("test-secret private user text"));
     const result = await checkText({ content: "private user text" }, secrets);
     expect(result.verdict).toBe("error");
     expect(JSON.stringify(result)).not.toMatch(/test-secret|private user text/);

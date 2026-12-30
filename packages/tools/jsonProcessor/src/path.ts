@@ -1,4 +1,3 @@
-import { JSONPath } from "jsonpath-plus";
 import { z } from "zod";
 import {
   getErrorMessage,
@@ -7,6 +6,7 @@ import {
   parseJsonInput,
   stringifyJson,
 } from "./json";
+import { evaluateJsonPath } from "./jsonpath";
 
 export const JsonPathInputType = z.object({
   json: JsonInputSchema,
@@ -32,12 +32,12 @@ export async function queryJsonPath(
   const document = parseJsonInput(json);
 
   try {
-    const matches = JSONPath({
+    const matches = evaluateJsonPath({
       json: document,
       path,
       resultType,
       flatten,
-    }) as unknown[];
+    });
 
     return {
       matches,

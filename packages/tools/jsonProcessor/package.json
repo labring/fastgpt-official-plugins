@@ -10,9 +10,6 @@
     "pack": "npx @fastgpt-plugin/cli pack",
     "test": "vitest run"
   },
-  "dependencies": {
-    "jsonpath-plus": "^10.3.0"
-  },
   "devDependencies": {
     "@fastgpt-plugin/cli": "catalog:",
     "@fastgpt-plugin/sdk-factory": "catalog:",

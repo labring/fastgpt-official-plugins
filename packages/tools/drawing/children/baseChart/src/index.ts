@@ -1,7 +1,24 @@
-import { z } from "zod";
-import * as echarts from "echarts";
-import json5 from "json5";
 import type { ToolHandlerContext } from "@fastgpt-plugin/sdk-factory";
+import { BarChart, LineChart, PieChart } from "echarts/charts";
+import {
+  GridComponent,
+  TitleComponent,
+  TooltipComponent,
+} from "echarts/components";
+import * as echarts from "echarts/core";
+import { SVGRenderer } from "echarts/renderers";
+import json5 from "json5";
+import { z } from "zod";
+
+echarts.use([
+  BarChart,
+  LineChart,
+  PieChart,
+  GridComponent,
+  TitleComponent,
+  TooltipComponent,
+  SVGRenderer,
+]);
 
 export const InputType = z
   .object({

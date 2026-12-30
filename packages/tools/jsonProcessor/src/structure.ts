@@ -1,4 +1,3 @@
-import { JSONPath } from "jsonpath-plus";
 import { z } from "zod";
 import {
   getErrorMessage,
@@ -7,6 +6,7 @@ import {
   parseJsonInput,
   stringifyJson,
 } from "./json";
+import { evaluateJsonPath } from "./jsonpath";
 
 const FieldSchema = z.object({
   name: z.string().min(1, "字段名不能为空"),
@@ -38,12 +38,12 @@ export async function extractStructure(
 
   for (const field of fields) {
     try {
-      const matches = JSONPath({
+      const matches = evaluateJsonPath({
         json: document,
         path: field.path,
         resultType: "value",
         flatten: true,
-      }) as unknown[];
+      });
 
       if (matches.length > 0) {
         data[field.name] = field.multiple ? matches : matches[0];

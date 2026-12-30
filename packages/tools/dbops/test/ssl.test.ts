@@ -6,7 +6,12 @@ const mocks = vi.hoisted(() => ({
     execute: vi.fn(),
     end: vi.fn(),
   },
-  postgres: vi.fn(),
+  pg: {
+    clientConfigs: [] as Record<string, unknown>[],
+    connect: vi.fn(),
+    query: vi.fn(),
+    end: vi.fn(),
+  },
   oracle: {
     NUMBER: 1,
     DATE: 2,
@@ -15,28 +20,26 @@ const mocks = vi.hoisted(() => ({
     outFormat: 0,
     createPool: vi.fn(),
   },
-  clickhouse: {
-    createClient: vi.fn(),
-    query: vi.fn(),
-    json: vi.fn(),
-    close: vi.fn(),
-  },
+  fetch: vi.fn(),
 }));
 
 vi.mock("mysql2/promise", () => ({
   default: mocks.mysql,
 }));
 
-vi.mock("postgres", () => ({
-  default: mocks.postgres,
+vi.mock("pg", () => ({
+  Client: class MockPgClient {
+    constructor(config: Record<string, unknown>) {
+      mocks.pg.clientConfigs.push(config);
+    }
+    connect = mocks.pg.connect;
+    query = mocks.pg.query;
+    end = mocks.pg.end;
+  },
 }));
 
 vi.mock("oracledb", () => ({
   default: mocks.oracle,
-}));
-
-vi.mock("@clickhouse/client", () => ({
-  default: mocks.clickhouse,
 }));
 
 import { main as clickhouseMain } from "../children/clickhouse/src";
@@ -58,10 +61,10 @@ describe("dbops connection configuration", () => {
     mocks.mysql.execute.mockResolvedValue([[]]);
     mocks.mysql.end.mockResolvedValue(undefined);
 
-    mocks.postgres.mockReturnValue({
-      unsafe: vi.fn().mockResolvedValue([]),
-      end: vi.fn().mockResolvedValue(undefined),
-    });
+    mocks.pg.clientConfigs.length = 0;
+    mocks.pg.connect.mockResolvedValue(undefined);
+    mocks.pg.query.mockResolvedValue({ rows: [] });
+    mocks.pg.end.mockResolvedValue(undefined);
 
     mocks.oracle.createPool.mockResolvedValue({
       getConnection: vi.fn().mockResolvedValue({
@@ -71,15 +74,13 @@ describe("dbops connection configuration", () => {
       close: vi.fn().mockResolvedValue(undefined),
     });
 
-    mocks.clickhouse.createClient.mockReturnValue({
-      query: mocks.clickhouse.query,
-      close: mocks.clickhouse.close,
-    });
-    mocks.clickhouse.query.mockResolvedValue({
-      json: mocks.clickhouse.json,
-    });
-    mocks.clickhouse.json.mockResolvedValue([]);
-    mocks.clickhouse.close.mockResolvedValue(undefined);
+    mocks.fetch.mockResolvedValue(
+      new Response(JSON.stringify({ data: [] }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    vi.stubGlobal("fetch", mocks.fetch);
   });
 
   it("defaults SSL to false for existing configurations", () => {
@@ -102,16 +103,27 @@ describe("dbops connection configuration", () => {
     });
 
     expect(mocks.mysql.createConnection).toHaveBeenCalledWith(
-      expect.objectContaining({ ssl: {} }),
+      expect.objectContaining({ disableEval: true, ssl: {} }),
     );
   });
 
   it("enables SSL in PostgreSQL", async () => {
     await postgresqlMain(baseInput());
 
-    expect(mocks.postgres).toHaveBeenCalledWith(
-      expect.objectContaining({ ssl: true }),
-    );
+    expect(mocks.pg.clientConfigs).toEqual([
+      expect.objectContaining({
+        host: "db.example.com",
+        port: 5432,
+        database: "app",
+        user: "user",
+        password: "password",
+        connectionTimeoutMillis: 30000,
+        ssl: true,
+      }),
+    ]);
+    expect(mocks.pg.connect).toHaveBeenCalledOnce();
+    expect(mocks.pg.query).toHaveBeenCalledWith("SELECT 1");
+    expect(mocks.pg.end).toHaveBeenCalledOnce();
   });
 
   it("enables encryption in SQL Server", () => {
@@ -209,18 +221,43 @@ describe("dbops connection configuration", () => {
       },
     );
 
-    expect(mocks.clickhouse.createClient).toHaveBeenCalledWith(
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      expectedUrl,
       expect.objectContaining({
-        url: expectedUrl,
-        username: "test_user",
-        password: "test_password",
+        method: "POST",
+        body: "SELECT 1 AS test",
+        headers: expect.objectContaining({
+          "Content-Type": "text/plain; charset=utf-8",
+          "X-ClickHouse-User": "test_user",
+          "X-ClickHouse-Key": "test_password",
+          "X-ClickHouse-Format": "JSON",
+        }),
       }),
     );
-    expect(mocks.clickhouse.query).toHaveBeenCalledWith({
-      query: "SELECT 1 AS test",
-      format: "JSON",
+    expect(output).toEqual({ result: { data: [] } });
+  });
+
+  it("handles empty ClickHouse response body and surfaces HTTP errors", async () => {
+    mocks.fetch.mockResolvedValueOnce(new Response("", { status: 200 }));
+    const emptyOutput = await clickhouseMain({
+      ...baseInput(),
+      url: "http://clickhouse.example.com:8123",
+      ssl: false,
     });
-    expect(output).toEqual({ result: [] });
+    expect(emptyOutput).toEqual({ result: {} });
+
+    mocks.fetch.mockResolvedValueOnce(
+      new Response("Code: 60. DB::Exception: Table does not exist", {
+        status: 404,
+      }),
+    );
+    await expect(
+      clickhouseMain({
+        ...baseInput(),
+        url: "http://clickhouse.example.com:8123",
+        ssl: false,
+      }),
+    ).rejects.toThrow("ClickHouse SQL execution error: Code: 60.");
   });
 
   it.each([
@@ -250,7 +287,7 @@ describe("dbops connection configuration", () => {
     ).rejects.toMatchObject({
       issues: [expect.objectContaining({ path: [field] })],
     });
-    expect(mocks.clickhouse.createClient).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it("keeps an existing ClickHouse URL from saved secrets", async () => {
@@ -273,8 +310,9 @@ describe("dbops connection configuration", () => {
       },
     );
 
-    expect(mocks.clickhouse.createClient).toHaveBeenCalledWith(
-      expect.objectContaining({ url: "http://legacy.example.com:8123" }),
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "http://legacy.example.com:8123",
+      expect.objectContaining({ method: "POST", body: "SELECT 1 AS test" }),
     );
   });
 
@@ -284,9 +322,33 @@ describe("dbops connection configuration", () => {
       url: "http://clickhouse.example.com:8123",
     });
 
-    expect(mocks.clickhouse.createClient).toHaveBeenCalledWith(
-      expect.objectContaining({ url: "https://clickhouse.example.com:8123" }),
+    expect(mocks.fetch).toHaveBeenCalledWith(
+      "https://clickhouse.example.com:8123",
+      expect.objectContaining({ method: "POST" }),
     );
+  });
+
+  it("accepts array and object query results in child outputSchema", async () => {
+    for (const childId of [
+      "clickhouse",
+      "mysql",
+      "oracle",
+      "postgresql",
+      "sqlserver",
+    ] as const) {
+      const handler = dbopsToolSet.getToolHandler(childId);
+      expect(handler).toBeDefined();
+      await expect(
+        handler?.outputSchema.parseAsync({ result: [{ answer: 42 }] }),
+      ).resolves.toEqual({ result: [{ answer: 42 }] });
+      await expect(
+        handler?.outputSchema.parseAsync({
+          result: { rows: [{ answer: 42 }], metaData: [] },
+        }),
+      ).resolves.toEqual({
+        result: { rows: [{ answer: 42 }], metaData: [] },
+      });
+    }
   });
 });
 
